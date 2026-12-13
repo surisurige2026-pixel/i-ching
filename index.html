@@ -1,0 +1,4689 @@
+```html
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="한자 획순 암기" />
+  <title>한자 백지 획순 암기</title>
+  <script src="https://cdn.jsdelivr.net/npm/hanzi-writer@3.5/dist/hanzi-writer.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --bg-page: #eef2f6;
+      --bg-card: #ffffff;
+      --bg-subtle: #f8fafc;
+      --bg-muted: #f1f5f9;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text-main: #0f172a;
+      --text-sub: #475569;
+      --text-muted: #94a3b8;
+      --primary: #0284c7;
+      --primary-hover: #0369a1;
+      --primary-soft: #e0f2fe;
+      --teal: #0d9488;
+      --teal-soft: #ccfbf1;
+      --danger: #e11d48;
+      --danger-soft: #ffe4e6;
+      --warn: #d97706;
+      --warn-soft: #fef3c7;
+      --shadow-app: 0 18px 45px rgba(15, 23, 42, 0.09), 0 2px 10px rgba(15, 23, 42, 0.04);
+      --shadow-float: 0 4px 14px rgba(15, 23, 42, 0.12);
+      --radius-app: 26px;
+      --radius-card: 20px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Malgun Gothic", "Noto Sans KR", "Inter", sans-serif;
+      --font-hanja: "Noto Serif KR", "Batang", "PMingLiU", "MingLiU", "Songti SC", serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      font-family: var(--font-sans);
+      background: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.5;
+    }
+
+    body {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 520px;
+      min-height: min(860px, calc(100dvh - 28px));
+      background: var(--bg-card);
+      border-radius: var(--radius-app);
+      box-shadow: var(--shadow-app);
+      border: 1px solid rgba(226, 232, 240, 0.9);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+    }
+
+
+
+    @media (max-width: 520px) {
+      body {
+        padding: 0;
+        background: var(--bg-card);
+        align-items: stretch;
+      }
+      .app-shell {
+        max-width: 100%;
+        min-height: 100dvh;
+        border-radius: 0;
+        box-shadow: none;
+        border: none;
+      }
+    }
+
+    /* Buttons & Inputs Reset */
+    button, select, input, textarea {
+      font-family: inherit;
+      font-size: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: transparent;
+      padding: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 0.16s ease, color 0.16s ease, transform 0.12s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    button:active:not(:disabled) {
+      transform: scale(0.95);
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* 1. Top Header */
+    .top-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 14px 16px 10px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-card);
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      color: var(--text-sub);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .icon-btn:hover {
+      background: var(--bg-muted);
+      color: var(--text-main);
+    }
+
+    .deck-select-wrap {
+      position: relative;
+      flex: 1;
+      min-width: 0;
+      max-width: 195px;
+    }
+
+    .deck-select {
+      width: 100%;
+      height: 38px;
+      padding: 0 30px 0 12px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-main);
+      appearance: none;
+      -webkit-appearance: none;
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .deck-select:focus {
+      outline: 2px solid var(--primary-soft);
+      border-color: var(--primary);
+    }
+
+    .deck-select-arrow {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      pointer-events: none;
+      color: var(--text-sub);
+    }
+
+    .btn-bulk {
+      height: 38px;
+      padding: 0 12px;
+      border-radius: 11px;
+      background: var(--primary-soft);
+      color: var(--primary-hover);
+      font-size: 13px;
+      font-weight: 700;
+      gap: 5px;
+      white-space: nowrap;
+    }
+
+    .btn-bulk:hover {
+      background: #bae6fd;
+    }
+
+    /* 2. Mode Control Bar */
+    .mode-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 16px 8px;
+    }
+
+    .btn-animate {
+      height: 36px;
+      padding: 0 14px;
+      border-radius: 999px;
+      background: var(--bg-card);
+      border: 1.5px solid var(--primary);
+      color: var(--primary);
+      font-size: 13.5px;
+      font-weight: 700;
+      gap: 6px;
+    }
+
+    .btn-animate:hover:not(:disabled) {
+      background: var(--primary-soft);
+    }
+
+    .btn-animate.playing {
+      background: var(--primary);
+      color: #ffffff;
+    }
+
+    .mode-bar-left {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .btn-pen-only {
+      height: 36px;
+      padding: 0 11px;
+      border-radius: 999px;
+      background: var(--bg-subtle);
+      border: 1.5px solid var(--border);
+      color: var(--text-sub);
+      font-size: 12.5px;
+      font-weight: 700;
+      gap: 5px;
+      white-space: nowrap;
+    }
+
+    .btn-pen-only:hover {
+      background: var(--bg-muted);
+      color: var(--text-main);
+    }
+
+    .btn-pen-only.active {
+      background: var(--teal-soft);
+      border-color: var(--teal);
+      color: #0f766e;
+    }
+
+    .segment-toggle {
+      display: inline-flex;
+      background: var(--bg-muted);
+      padding: 3px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+    }
+
+    .segment-btn {
+      height: 30px;
+      padding: 0 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-sub);
+    }
+
+    .segment-btn.active {
+      background: var(--bg-card);
+      color: var(--primary-hover);
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.1);
+    }
+
+    /* Quiz Banner (visible only in Quiz Mode) */
+    .quiz-status-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      margin: 2px 16px 4px;
+      padding: 8px 12px;
+      border-radius: 12px;
+      background: #f0f9ff;
+      border: 1px solid #bae6fd;
+      font-size: 12.5px;
+      color: #0369a1;
+      font-weight: 600;
+    }
+
+    .quiz-status-bar.visible {
+      display: flex;
+    }
+
+    .quiz-stats-inline {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn-quiz-finish {
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: #ffffff;
+      border: 1px solid #7dd3fc;
+      color: #0369a1;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .btn-quiz-finish:hover {
+      background: #e0f2fe;
+    }
+
+    /* 3. Main Content & Writing Canvas */
+    .main-stage {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 16px 12px;
+      gap: 12px;
+    }
+
+    .main-stage.pos-bottom {
+      flex-direction: column-reverse;
+    }
+
+    .canvas-wrapper {
+      position: relative;
+      width: min(var(--user-canvas-size, 344px), calc(100vw - 80px));
+      max-width: 100%;
+      aspect-ratio: 1 / 1;
+      margin: 0 auto;
+      transition: width 0.15s ease;
+    }
+
+    .canvas-wrapper.h-left {
+      margin: 0 auto 0 0;
+    }
+
+    .canvas-wrapper.h-center {
+      margin: 0 auto;
+    }
+
+    .canvas-wrapper.h-right {
+      margin: 0 0 0 auto;
+    }
+
+    .writing-card {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      background: #ffffff;
+      border-radius: var(--radius-card);
+      border: 2px solid var(--border);
+      box-shadow: 0 6px 22px rgba(15, 23, 42, 0.05);
+      overflow: hidden;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      contain: layout paint;
+      transform: translateZ(0);
+      transition: border-color 0.14s ease, box-shadow 0.14s ease;
+    }
+
+    .writing-card.flash-error {
+      border-color: #cbd5e1;
+      box-shadow: none;
+    }
+
+    .writing-card.flash-success {
+      border-color: var(--teal);
+      box-shadow: 0 0 0 4px rgba(13, 148, 136, 0.14);
+    }
+
+    /* 田-grid SVG background */
+    .grid-bg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    #hanzi-target {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 3;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #hanzi-target svg {
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      display: block;
+    }
+
+    /* Fallback Freehand Layer */
+    .fallback-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 4;
+      display: none;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .fallback-layer.active {
+      display: block;
+    }
+
+    .fallback-outline {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-hanja);
+      font-size: clamp(190px, 38dvh, 360px);
+      line-height: 1;
+      color: rgba(148, 163, 184, 0.28);
+      pointer-events: none;
+      user-select: none;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+
+    .fallback-outline.visible {
+      opacity: 1;
+    }
+
+    #fallback-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    .fallback-banner {
+      position: absolute;
+      bottom: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 6;
+      background: rgba(254, 243, 199, 0.95);
+      color: #92400e;
+      border: 1px solid #fcd34d;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      display: none;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+    }
+
+    .fallback-banner.visible {
+      display: inline-flex;
+    }
+
+    .fallback-done-btn {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      z-index: 7;
+      display: none;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: var(--teal);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 700;
+      box-shadow: 0 2px 8px rgba(13, 148, 136, 0.28);
+    }
+
+    .fallback-done-btn.visible {
+      display: inline-flex;
+    }
+
+    /* Stroke Progress Pill & Feedback Badges */
+    .stroke-badge {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      z-index: 6;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(248, 250, 252, 0.92);
+      border: 1px solid var(--border);
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-sub);
+      pointer-events: none;
+    }
+
+    .complete-overlay {
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-8px);
+      z-index: 8;
+      padding: 5px 14px;
+      border-radius: 999px;
+      background: var(--teal);
+      color: #ffffff;
+      font-size: 12.5px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+      box-shadow: 0 4px 12px rgba(13, 148, 136, 0.28);
+    }
+
+    .complete-overlay.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .mistake-pill {
+      position: absolute;
+      bottom: 10px;
+      left: 10px;
+      z-index: 6;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--danger-soft);
+      color: var(--danger);
+      font-size: 11.5px;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+
+    .mistake-pill.show {
+      opacity: 1;
+    }
+
+    /* Floating Circular Buttons on Right Edge */
+    .canvas-float-actions {
+      position: absolute;
+      right: -12px;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    @media (max-width: 400px) {
+      .canvas-float-actions {
+        right: 8px;
+        top: 10px;
+        transform: none;
+      }
+    }
+
+    .float-circle-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 1.5px solid var(--border);
+      box-shadow: var(--shadow-float);
+      color: var(--text-sub);
+      font-weight: 700;
+      font-size: 18px;
+    }
+
+    .float-circle-btn:hover:not(:disabled) {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .float-circle-btn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
+    .float-circle-btn .hanja-icon {
+      font-family: var(--font-hanja);
+      font-size: 20px;
+      line-height: 1;
+    }
+
+    /* Empty Deck State inside Canvas */
+    .empty-state {
+      position: absolute;
+      inset: 0;
+      z-index: 9;
+      background: rgba(255, 255, 255, 0.96);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      gap: 10px;
+    }
+
+    .empty-state.visible {
+      display: flex;
+    }
+
+    .empty-state-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .empty-state-desc {
+      font-size: 13px;
+      color: var(--text-sub);
+      max-width: 240px;
+    }
+
+    /* 4. Bottom Hanja Info Area */
+    .info-area {
+      width: 100%;
+      text-align: center;
+      padding: 6px 10px 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      min-height: 104px;
+    }
+
+    .hun-eum {
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text-main);
+      line-height: 1.25;
+      margin: 0;
+    }
+
+    .etymology-box {
+      max-width: 100%;
+      padding: 7px 14px;
+      border-radius: 12px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      font-size: 14px;
+      color: var(--text-sub);
+      cursor: pointer;
+      transition: background-color 0.16s ease, border-color 0.16s ease;
+      word-break: keep-all;
+    }
+
+    .etymology-box:hover {
+      background: var(--bg-muted);
+      border-color: var(--border-strong);
+    }
+
+    .etymology-box.hidden-hint {
+      color: var(--text-muted);
+      font-style: normal;
+      font-size: 13px;
+    }
+
+    .etymology-box.empty-note {
+      display: none;
+    }
+
+    .meta-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      letter-spacing: 0.01em;
+    }
+
+    .meta-pill {
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: var(--bg-muted);
+      color: var(--text-sub);
+      font-size: 11.5px;
+      font-weight: 600;
+    }
+
+    .iching-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: #fef3c7;
+      border: 1px solid #fde68a;
+      color: #92400e;
+      font-size: 12.5px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .iching-badge.empty {
+      display: none;
+    }
+
+    .range-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .range-row input[type="range"] {
+      flex: 1;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .range-value {
+      min-width: 52px;
+      text-align: right;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--primary-hover);
+    }
+
+    /* Stroke Order Editor Modal */
+    .se-canvas-box {
+      position: relative;
+      width: 232px;
+      height: 232px;
+      margin: 0 auto;
+      border-radius: 16px;
+      border: 1.5px solid var(--border);
+      background: #ffffff;
+      overflow: hidden;
+      touch-action: manipulation;
+      user-select: none;
+    }
+
+    .se-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .se-stroke-path {
+      cursor: pointer;
+      transition: fill 0.14s ease, opacity 0.14s ease;
+    }
+
+    .se-stroke-path:hover {
+      opacity: 0.85;
+    }
+
+    .se-toolbar {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .se-chip-btn {
+      height: 32px;
+      padding: 0 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: #ffffff;
+      color: var(--text-sub);
+      font-size: 12px;
+      font-weight: 700;
+      gap: 4px;
+    }
+
+    .se-chip-btn:hover:not(:disabled) {
+      background: var(--bg-muted);
+      color: var(--text-main);
+    }
+
+    .se-chip-btn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
+    .se-step-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 180px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .se-step-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .se-step-row.selected {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      color: var(--primary-hover);
+    }
+
+    .se-step-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .se-mini-btn {
+      height: 26px;
+      min-width: 26px;
+      padding: 0 6px;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      background: #ffffff;
+      color: var(--text-sub);
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+
+    .se-mini-btn:hover:not(:disabled) {
+      background: var(--bg-muted);
+      color: var(--text-main);
+    }
+
+    .se-mini-btn.rev-on {
+      background: var(--warn-soft);
+      border-color: #fcd34d;
+      color: #92400e;
+    }
+
+    /* 5. Bottom Navigation Bar */
+    .bottom-nav-wrap {
+      padding: 10px 16px 16px;
+      border-top: 1px solid var(--border);
+      background: var(--bg-card);
+      contain: layout paint;
+      transform: translateZ(0);
+    }
+
+    .bottom-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      max-width: 360px;
+      margin: 0 auto;
+    }
+
+    .nav-circle-btn {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      color: var(--text-sub);
+      transition: none;
+      outline: none;
+    }
+
+    @media (hover: hover) {
+      .nav-circle-btn:hover:not(:disabled) {
+        background: var(--bg-muted);
+        color: var(--text-main);
+      }
+    }
+
+    .nav-circle-btn.active-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+      box-shadow: none;
+    }
+
+    .nav-circle-btn.active-teal {
+      background: var(--teal-soft);
+      border-color: #5eead4;
+      color: var(--teal);
+    }
+
+    .progress-text {
+      text-align: center;
+      margin-top: 10px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+      letter-spacing: 0.04em;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.48);
+      backdrop-filter: blur(3px);
+      z-index: 100;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-sheet {
+      width: 100%;
+      max-width: 440px;
+      max-height: 88dvh;
+      background: #ffffff;
+      border-radius: 22px;
+      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.22);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      animation: modalIn 0.18s ease-out;
+    }
+
+    @keyframes modalIn {
+      from { opacity: 0; transform: translateY(10px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .modal-title {
+      font-size: 16.5px;
+      font-weight: 800;
+      margin: 0;
+      color: var(--text-main);
+    }
+
+    .modal-close {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      color: var(--text-sub);
+    }
+
+    .modal-close:hover {
+      background: var(--bg-muted);
+      color: var(--text-main);
+    }
+
+    .modal-body {
+      padding: 16px 18px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .modal-footer {
+      padding: 12px 18px 16px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      background: var(--bg-subtle);
+    }
+
+    /* Form Controls */
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field-label {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-sub);
+    }
+
+    .field-hint {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .text-input, .select-input, .textarea-input {
+      width: 100%;
+      border: 1.5px solid var(--border);
+      border-radius: 11px;
+      padding: 10px 12px;
+      font-size: 14px;
+      background: #ffffff;
+      color: var(--text-main);
+      transition: border-color 0.15s ease;
+    }
+
+    .text-input:focus, .select-input:focus, .textarea-input:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+
+    .textarea-input {
+      min-height: 148px;
+      resize: vertical;
+      line-height: 1.55;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 13px;
+    }
+
+    .btn-primary {
+      height: 40px;
+      padding: 0 18px;
+      border-radius: 11px;
+      background: var(--primary);
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 700;
+      gap: 6px;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      height: 40px;
+      padding: 0 16px;
+      border-radius: 11px;
+      background: var(--bg-muted);
+      color: var(--text-sub);
+      font-size: 14px;
+      font-weight: 700;
+      gap: 6px;
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--border);
+      color: var(--text-main);
+    }
+
+    .btn-danger {
+      height: 38px;
+      padding: 0 14px;
+      border-radius: 10px;
+      background: var(--danger-soft);
+      color: var(--danger);
+      font-size: 13px;
+      font-weight: 700;
+      gap: 5px;
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background: #fecdd3;
+    }
+
+    .radio-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .radio-chip {
+      flex: 1;
+      min-width: 120px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .radio-chip input {
+      accent-color: var(--primary);
+      margin: 0;
+    }
+
+    /* List & Search Modal Items */
+    .search-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .hanja-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 46dvh;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .hanja-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .hanja-item:hover {
+      border-color: #7dd3fc;
+      background: #f0f9ff;
+    }
+
+    .hanja-item.current {
+      border-color: var(--primary);
+      background: #e0f2fe;
+    }
+
+    .hanja-glyph-box {
+      width: 44px;
+      height: 44px;
+      border-radius: 11px;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-hanja);
+      font-size: 26px;
+      font-weight: 700;
+      color: var(--text-main);
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    .hanja-item-info {
+      flex: 1;
+      min-width: 0;
+      cursor: pointer;
+    }
+
+    .hanja-item-top {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .hanja-item-huneum {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .hanja-item-deck {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      color: var(--text-sub);
+    }
+
+    .hanja-item-sub {
+      font-size: 12px;
+      color: var(--text-sub);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 2px;
+    }
+
+    .hanja-item-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .mini-icon-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      color: var(--text-sub);
+    }
+
+    .mini-icon-btn:hover {
+      background: rgba(15, 23, 42, 0.08);
+      color: var(--text-main);
+    }
+
+    .mini-icon-btn.fav-on {
+      color: var(--primary);
+    }
+
+    .mini-icon-btn.del-btn:hover {
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+
+    /* Settings Sections */
+    .settings-section {
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .settings-section-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--primary-hover);
+      text-transform: none;
+      margin: 0;
+    }
+
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .setting-row small {
+      display: block;
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 44px;
+      height: 24px;
+      flex-shrink: 0;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      inset: 0;
+      background-color: var(--border-strong);
+      border-radius: 999px;
+      transition: 0.2s;
+      cursor: pointer;
+    }
+
+    .slider:before {
+      content: "";
+      position: absolute;
+      height: 18px;
+      width: 18px;
+      left: 3px;
+      bottom: 3px;
+      background-color: white;
+      border-radius: 50%;
+      transition: 0.2s;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+    }
+
+    .switch input:checked + .slider {
+      background-color: var(--primary);
+    }
+
+    .switch input:checked + .slider:before {
+      transform: translateX(20px);
+    }
+
+    .deck-manage-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .deck-manage-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 13.5px;
+      font-weight: 600;
+    }
+
+    .deck-manage-actions {
+      display: flex;
+      gap: 4px;
+    }
+
+    .btn-row-wrap {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn-row-wrap > button,
+    .btn-row-wrap > label {
+      flex: 1;
+      min-width: 130px;
+    }
+
+    .file-label-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 40px;
+      padding: 0 14px;
+      border-radius: 11px;
+      background: #ffffff;
+      border: 1.5px solid var(--border-strong);
+      color: var(--text-main);
+      font-size: 13.5px;
+      font-weight: 700;
+      gap: 6px;
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+    }
+
+    .file-label-btn:hover {
+      background: var(--bg-muted);
+    }
+
+    /* Quiz Result Summary */
+    .result-score-card {
+      text-align: center;
+      padding: 18px 14px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, #f0f9ff 0%, #f0fdfa 100%);
+      border: 1px solid #bae6fd;
+    }
+
+    .result-rate {
+      font-size: 38px;
+      font-weight: 900;
+      color: var(--primary-hover);
+      line-height: 1.1;
+    }
+
+    .result-sub {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text-sub);
+      margin-top: 6px;
+    }
+
+    .wrong-chip-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .wrong-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 11px;
+      border-radius: 10px;
+      background: var(--danger-soft);
+      color: #9f1239;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .wrong-chip .glyph {
+      font-family: var(--font-hanja);
+      font-size: 18px;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: rgba(15, 23, 42, 0.92);
+      color: #ffffff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      z-index: 300;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.25);
+      max-width: calc(100vw - 32px);
+      text-align: center;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .inline-add-deck {
+      display: flex;
+      gap: 6px;
+    }
+
+    .inline-add-deck .text-input {
+      flex: 1;
+      height: 38px;
+      padding: 0 10px;
+    }
+
+    .inline-add-deck .btn-secondary {
+      height: 38px;
+      padding: 0 12px;
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    .tabs-bar {
+      display: flex;
+      gap: 6px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+    }
+
+    .tab-pill {
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-sub);
+      background: var(--bg-subtle);
+    }
+
+    .tab-pill.active {
+      background: var(--primary);
+      color: #ffffff;
+    }
+
+    /* iPad / Tablet & Large Screen Optimization */
+    @media (min-width: 680px) {
+      body {
+        padding: 14px;
+      }
+      .app-shell {
+        max-width: min(820px, calc(100vw - 28px));
+        min-height: calc(100dvh - 28px);
+      }
+      .top-header {
+        padding: 16px 24px 12px;
+      }
+      .deck-select-wrap {
+        max-width: 280px;
+      }
+      .deck-select {
+        height: 44px;
+        font-size: 15.5px;
+      }
+      .icon-btn {
+        width: 44px;
+        height: 44px;
+      }
+      .btn-bulk {
+        height: 44px;
+        padding: 0 16px;
+        font-size: 14.5px;
+      }
+      .mode-bar {
+        padding: 14px 24px 8px;
+      }
+      .btn-animate {
+        height: 42px;
+        padding: 0 18px;
+        font-size: 15px;
+      }
+      .btn-pen-only {
+        height: 42px;
+        padding: 0 15px;
+        font-size: 14px;
+      }
+      .segment-btn {
+        height: 36px;
+        padding: 0 20px;
+        font-size: 14.5px;
+      }
+      .quiz-status-bar {
+        margin: 4px 24px 6px;
+        padding: 10px 16px;
+        font-size: 14px;
+      }
+      .main-stage {
+        padding: 12px 24px 16px;
+        gap: 16px;
+      }
+      .canvas-wrapper {
+        width: min(var(--user-canvas-size, 460px), calc(100vw - 110px));
+        max-width: min(640px, 64dvh, calc(100vw - 110px));
+      }
+      .canvas-float-actions {
+        right: -24px;
+        gap: 14px;
+      }
+      .float-circle-btn {
+        width: 54px;
+        height: 54px;
+        font-size: 21px;
+      }
+      .float-circle-btn .hanja-icon {
+        font-size: 24px;
+      }
+      .stroke-badge {
+        top: 14px;
+        left: 14px;
+        padding: 6px 13px;
+        font-size: 13px;
+      }
+      .fallback-done-btn {
+        top: 14px;
+        left: 14px;
+        padding: 7px 15px;
+        font-size: 13.5px;
+      }
+      .hun-eum {
+        font-size: 38px;
+      }
+      .etymology-box {
+        padding: 10px 20px;
+        font-size: 16.5px;
+      }
+      .meta-pill {
+        padding: 4px 13px;
+        font-size: 13.5px;
+      }
+      .iching-badge {
+        padding: 5px 14px;
+        font-size: 14px;
+      }
+      .bottom-nav-wrap {
+        padding: 14px 24px 20px;
+      }
+      .bottom-nav {
+        max-width: 480px;
+      }
+      .nav-circle-btn {
+        width: 56px;
+        height: 56px;
+      }
+      .progress-text {
+        font-size: 14.5px;
+        margin-top: 12px;
+      }
+      .modal-sheet {
+        max-width: 560px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- ① Top Header -->
+    <header class="top-header">
+      <div class="header-left">
+        <button id="btn-open-list" class="icon-btn" title="전체 한자 목록 및 검색" aria-label="한자 목록 및 검색">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="7"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+        </button>
+        <div class="deck-select-wrap">
+          <select id="deck-selector" class="deck-select" aria-label="단어장 선택"></select>
+          <svg class="deck-select-arrow" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="6 9 12 15 18 9"></polyline>
+          </svg>
+        </div>
+      </div>
+      <div class="header-right">
+        <button id="btn-open-bulk" class="btn-bulk" title="한자 일괄 등록">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+          일괄 등록
+        </button>
+        <button id="btn-open-settings" class="icon-btn" title="설정 및 백업" aria-label="설정">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- ② Mode Control Bar -->
+    <div class="mode-bar">
+      <div class="mode-bar-left">
+        <button id="btn-animate" class="btn-animate" title="올바른 획순 애니메이션 재생">
+          <span>획순</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+            <polygon points="6 4 20 12 6 20 6 4"></polygon>
+          </svg>
+        </button>
+        <button id="btn-pen-only" class="btn-pen-only" title="애플펜슬·S펜 전용 모드 켜기/끄기" aria-pressed="false">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path>
+          </svg>
+          <span>펜 전용</span>
+        </button>
+      </div>
+      <div class="segment-toggle" role="tablist" aria-label="학습 모드 전환">
+        <button id="mode-study" class="segment-btn active" role="tab" aria-selected="true">학습</button>
+        <button id="mode-quiz" class="segment-btn" role="tab" aria-selected="false">문제</button>
+      </div>
+    </div>
+
+    <!-- Quiz Mode Status Bar -->
+    <div id="quiz-status-bar" class="quiz-status-bar">
+      <div class="quiz-stats-inline">
+        <span>문제 모드</span>
+        <span id="quiz-live-score">정답 0 · 오답 0</span>
+      </div>
+      <button id="btn-quiz-finish" class="btn-quiz-finish">결과 보기</button>
+    </div>
+
+    <!-- ③ Central Hanja Writing Canvas + ④ Info Area -->
+    <main id="main-stage" class="main-stage">
+      <div id="canvas-wrapper" class="canvas-wrapper">
+        <div id="writing-card" class="writing-card">
+          <!-- 田자 격자 -->
+          <svg class="grid-bg" viewBox="0 0 300 300" preserveAspectRatio="none" aria-hidden="true">
+            <rect x="10" y="10" width="280" height="280" fill="none" stroke="#e2e8f0" stroke-width="1.2" rx="10" />
+            <line x1="150" y1="10" x2="150" y2="290" stroke="#cbd5e1" stroke-width="1.2" stroke-dasharray="6 5" />
+            <line x1="10" y1="150" x2="290" y2="150" stroke="#cbd5e1" stroke-width="1.2" stroke-dasharray="6 5" />
+            <line x1="10" y1="10" x2="290" y2="290" stroke="#f1f5f9" stroke-width="1" stroke-dasharray="4 6" />
+            <line x1="290" y1="10" x2="10" y2="290" stroke="#f1f5f9" stroke-width="1" stroke-dasharray="4 6" />
+          </svg>
+
+          <!-- Stroke progress pill -->
+          <div id="stroke-badge" class="stroke-badge">백지 쓰기</div>
+          <!-- Mistake counter pill -->
+          <div id="mistake-pill" class="mistake-pill">오답 0회</div>
+          <!-- Completion badge -->
+          <div id="complete-overlay" class="complete-overlay">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+            <span id="complete-overlay-text">완성!</span>
+          </div>
+
+          <!-- Hanzi Writer Target -->
+          <div id="hanzi-target"></div>
+
+          <!-- Fallback Freehand Layer -->
+          <div id="fallback-layer" class="fallback-layer">
+            <div id="fallback-outline" class="fallback-outline"></div>
+            <canvas id="fallback-canvas"></canvas>
+          </div>
+          <button id="fallback-done-btn" class="fallback-done-btn">필기 완료</button>
+          <div id="fallback-banner" class="fallback-banner">획순 데이터 없음 · 자유 필기 모드</div>
+
+          <!-- Empty Deck State -->
+          <div id="empty-state" class="empty-state">
+            <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+              <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+            </svg>
+            <div id="empty-state-title" class="empty-state-title">등록된 한자가 없습니다</div>
+            <div id="empty-state-desc" class="empty-state-desc">상단의 일괄 등록 버튼을 눌러 한자를 추가하거나 다른 단어장을 선택해 주세요.</div>
+            <button id="btn-empty-register" class="btn-primary" style="margin-top:6px;">한자 등록하기</button>
+          </div>
+        </div>
+
+        <!-- Floating Circular Buttons on Right Edge -->
+        <div class="canvas-float-actions">
+          <button id="btn-toggle-outline" class="float-circle-btn" title="한자 윤곽선 보기/숨기기" aria-label="윤곽선 보기 토글">
+            <span class="hanja-icon">字</span>
+          </button>
+          <button id="btn-clear-canvas" class="float-circle-btn" title="지우고 1획부터 다시 쓰기" aria-label="다시 쓰기">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20 20H7L3 16c-.8-.8-.8-2 0-2.8L13.4 2.8c.8-.8 2-.8 2.8 0L21.2 7.8c.8.8.8 2 0 2.8L12 20"></path>
+              <path d="M6 11l7 7"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- ④ Bottom Hanja Info Area -->
+      <section id="main-stage-info" class="info-area" aria-live="polite">
+        <div id="info-iching" class="iching-badge empty"></div>
+        <h1 id="info-huneum" class="hun-eum">땅 곤</h1>
+        <div id="info-etymology" class="etymology-box" role="button" tabindex="0" title="클릭하여 자원 풀이 숨기기/보기">
+          흙(土)이 늘어져 있는 곳(申) → 땅
+        </div>
+        <div id="info-meta" class="meta-tag">
+          <span id="info-category" class="meta-pill">회의문자</span>
+        </div>
+      </section>
+    </main>
+
+    <!-- ⑤ Bottom Navigation Bar -->
+    <footer class="bottom-nav-wrap">
+      <nav class="bottom-nav" aria-label="한자 탐색">
+        <button id="btn-prev" class="nav-circle-btn" title="이전 한자" aria-label="이전 한자">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="19" y1="12" x2="5" y2="12"></line>
+            <polyline points="12 19 5 12 12 5"></polyline>
+          </svg>
+        </button>
+
+        <button id="btn-shuffle" class="nav-circle-btn" title="순서 / 랜덤 전환" aria-label="순서 또는 랜덤 전환">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="16 3 21 3 21 8"></polyline>
+            <line x1="4" y1="20" x2="21" y2="3"></line>
+            <polyline points="21 16 21 21 16 21"></polyline>
+            <line x1="15" y1="15" x2="21" y2="21"></line>
+            <line x1="4" y1="4" x2="9" y2="9"></line>
+          </svg>
+        </button>
+
+        <button id="btn-fav" class="nav-circle-btn" title="즐겨찾기(핀)" aria-label="즐겨찾기 토글">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 17v5"></path>
+            <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16h14v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"></path>
+          </svg>
+        </button>
+
+        <button id="btn-tts" class="nav-circle-btn" title="훈·음 소리 듣기 (TTS)" aria-label="훈음 읽기">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+        </button>
+
+        <button id="btn-next" class="nav-circle-btn" title="다음 한자" aria-label="다음 한자">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+            <polyline points="12 5 19 12 12 19"></polyline>
+          </svg>
+        </button>
+      </nav>
+      <div id="progress-text" class="progress-text">1 / 5</div>
+    </footer>
+  </div>
+
+  <!-- MODAL 1: Bulk Register -->
+  <div id="modal-bulk" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-bulk-title">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2 id="modal-bulk-title" class="modal-title">한자 일괄 등록</h2>
+        <button class="modal-close" data-close="modal-bulk" aria-label="닫기">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="field-group">
+          <span class="field-label">저장할 단어장 지정</span>
+          <div class="radio-row">
+            <label class="radio-chip">
+              <input type="radio" name="bulk-deck-mode" value="new" checked />
+              새 단어장 이름 입력
+            </label>
+            <label class="radio-chip">
+              <input type="radio" name="bulk-deck-mode" value="existing" />
+              기존 단어장에 추가
+            </label>
+          </div>
+          <div id="bulk-deck-new-wrap">
+            <input id="bulk-new-deck-name" class="text-input" type="text" placeholder="새 단어장 이름 입력 (예: 4급 한자 1일차)" />
+          </div>
+          <div id="bulk-deck-existing-wrap" style="display:none;">
+            <select id="bulk-deck-select" class="select-input"></select>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+            <label class="field-label" for="bulk-textarea">엑셀 파일 불러오기 또는 붙여넣기</label>
+            <label class="file-label-btn" style="height:34px; padding:0 12px; font-size:12.5px; border-color:var(--primary); color:var(--primary-hover); background:var(--primary-soft);">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <polyline points="14 2 14 8 20 8"></polyline>
+                <line x1="12" y1="18" x2="12" y2="12"></line>
+                <polyline points="9 15 12 12 15 15"></polyline>
+              </svg>
+              엑셀(.xlsx/.csv) 선택
+              <input id="bulk-excel-file" type="file" accept=".xlsx,.xls,.csv,.txt" style="display:none;" />
+            </label>
+          </div>
+          <div class="field-hint">열 순서: <strong>한자 | 훈음 | 자원풀이(선택) | 주역 괘·효 · 육서(선택)</strong><br /><code>1괘 건(乾) 괘사 · 형성</code>처럼 4번째 열에 함께 넣으면 <strong>괘·효</strong>와 <strong>육서</strong>가 자동으로 분리 표시됩니다.</div>
+          <textarea id="bulk-textarea" class="textarea-input" placeholder="엑셀에서 복사해 붙여넣거나 위 버튼으로 엑셀 파일을 선택하세요.&#10;乾&#9;하늘 건&#9;해(日)가 돋아 안개(乙)가 걷히며 하늘로 오르는 모습&#9;1괘 건(乾) 괘사 · 형성&#10;坤&#9;땅 곤&#9;흙(土)이 늘어져 있는 곳(申) → 땅&#9;2괘 곤(坤) 괘사 · 회의"></textarea>
+          <div id="bulk-parse-preview" class="field-hint" style="color:var(--primary-hover); font-weight:600;">입력 대기 중</div>
+        </div>
+
+        <div class="field-group">
+          <span class="field-label">중복 한자 처리</span>
+          <div class="radio-row">
+            <label class="radio-chip">
+              <input type="radio" name="bulk-dup" value="keep" checked />
+              모두 유지 (순서 그대로)
+            </label>
+            <label class="radio-chip">
+              <input type="radio" name="bulk-dup" value="overwrite" />
+              덮어쓰기
+            </label>
+            <label class="radio-chip">
+              <input type="radio" name="bulk-dup" value="skip" />
+              건너뛰기
+            </label>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-secondary" data-close="modal-bulk">취소</button>
+        <button id="btn-bulk-submit" class="btn-primary">등록하기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: Full Hanja List & Search -->
+  <div id="modal-list" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-list-title">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2 id="modal-list-title" class="modal-title">한자 목록 및 검색</h2>
+        <button class="modal-close" data-close="modal-list" aria-label="닫기">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="search-row">
+          <input id="list-search-input" class="text-input" type="search" placeholder="한자, 훈·음, 자원 풀이 검색..." />
+          <select id="list-deck-filter" class="select-input" style="width:130px; flex-shrink:0;"></select>
+        </div>
+        <div id="list-count-info" class="field-hint">총 0자</div>
+        <div id="hanja-list-container" class="hanja-list"></div>
+      </div>
+      <div class="modal-footer">
+        <button id="btn-list-add-single" class="btn-secondary">+ 1자 직접 추가</button>
+        <button class="btn-primary" data-close="modal-list">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 3: Edit / Add Single Hanja -->
+  <div id="modal-edit" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-edit-title">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2 id="modal-edit-title" class="modal-title">한자 수정</h2>
+        <button class="modal-close" data-close="modal-edit" aria-label="닫기">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <input id="edit-id" type="hidden" />
+        <div class="field-group">
+          <label class="field-label" for="edit-char">한자 (1글자)</label>
+          <input id="edit-char" class="text-input" type="text" maxlength="2" placeholder="예: 坤" />
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="edit-huneum">훈·음</label>
+          <input id="edit-huneum" class="text-input" type="text" placeholder="예: 땅 곤" />
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="edit-etymology">자원 풀이 / 파자 메모 (선택)</label>
+          <input id="edit-etymology" class="text-input" type="text" placeholder="예: 흙(土)이 늘어져 있는 곳(申) → 땅" />
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="edit-iching">주역 괘 · 효 정보 (선택)</label>
+          <input id="edit-iching" class="text-input" type="text" placeholder="예: 건괘 초구 / 제2괘 중지곤 육이" />
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="edit-category">육서 원리 / 태그 (선택)</label>
+          <input id="edit-category" class="text-input" type="text" placeholder="예: 회의문자" />
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="edit-deck">단어장</label>
+          <select id="edit-deck" class="select-input"></select>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-secondary" data-close="modal-edit">취소</button>
+        <button id="btn-edit-save" class="btn-primary">저장</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 4: Settings, Decks & Backup -->
+  <div id="modal-settings" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-settings-title">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2 id="modal-settings-title" class="modal-title">설정 및 데이터 관리</h2>
+        <button class="modal-close" data-close="modal-settings" aria-label="닫기">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="tabs-bar">
+          <button class="tab-pill active" data-settings-tab="options">학습 설정</button>
+          <button class="tab-pill" data-settings-tab="decks">단어장 관리</button>
+          <button class="tab-pill" data-settings-tab="backup">백업 / 복원</button>
+        </div>
+
+        <!-- Tab: Options -->
+        <div id="stab-options" class="settings-section">
+          <div class="setting-row">
+            <div>
+              힌트 자동 표시 오답 횟수
+              <small>같은 획에서 연속 틀릴 때 반짝이는 힌트 표시</small>
+            </div>
+            <select id="opt-hint-misses" class="select-input" style="width:86px; padding:6px 8px;">
+              <option value="1">1회</option>
+              <option value="2">2회</option>
+              <option value="3">3회</option>
+              <option value="4">4회</option>
+              <option value="5">5회</option>
+            </select>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              완성 시 자동 다음 이동
+              <small>마지막 획 완성 후 1초 뒤 다음 한자로 이동</small>
+            </div>
+            <label class="switch">
+              <input id="opt-auto-advance" type="checkbox" />
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              자원 풀이 기본 표시
+              <small>학습 모드에서 자원 풀이를 펼쳐 둔 상태로 시작</small>
+            </div>
+            <label class="switch">
+              <input id="opt-show-etymology" type="checkbox" />
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              펜 전용 모드 (손가락·손바닥 무시)
+              <small>아이패드 애플펜슬·갤럭시 S펜만 필기로 인식합니다</small>
+            </div>
+            <label class="switch">
+              <input id="opt-pen-only" type="checkbox" />
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              필기 획순 판정 관대함
+              <small>백지 쓰기에 맞춰 적당히 맞으면 인정합니다</small>
+            </div>
+            <select id="opt-leniency" class="select-input" style="width:118px; padding:6px 8px;">
+              <option value="2.4">매우 관대함</option>
+              <option value="1.8">관대함 (기본)</option>
+              <option value="1.35">보통</option>
+              <option value="1">엄격함</option>
+            </select>
+          </div>
+
+          <div class="field-group" style="padding-top:4px; border-top:1px dashed var(--border);">
+            <div class="setting-row">
+              <div>
+                쓰기 화면 크기
+                <small>화면 비율에 맞게 한자 쓰는 칸 크기를 조절합니다</small>
+              </div>
+              <span id="opt-canvas-size-val" class="range-value">기본</span>
+            </div>
+            <div class="range-row">
+              <span style="font-size:11.5px; color:var(--text-muted);">작게</span>
+              <input id="opt-canvas-size" type="range" min="240" max="620" step="10" value="380" />
+              <span style="font-size:11.5px; color:var(--text-muted);">크게</span>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              쓰기 화면 가로 위치
+              <small>왼손·오른손 잡이에 맞게 칸 위치를 이동합니다</small>
+            </div>
+            <select id="opt-canvas-align" class="select-input" style="width:110px; padding:6px 8px;">
+              <option value="left">왼쪽</option>
+              <option value="center">가운데</option>
+              <option value="right">오른쪽</option>
+            </select>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              쓰기 화면 세로 배치
+              <small>뜻/괘·효 정보를 위에 두고 아래에서 쓰기 가능</small>
+            </div>
+            <select id="opt-canvas-vpos" class="select-input" style="width:132px; padding:6px 8px;">
+              <option value="top">쓰기 위 · 정보 아래</option>
+              <option value="bottom">정보 위 · 쓰기 아래</option>
+            </select>
+          </div>
+
+          <div style="padding-top:8px; border-top:1px dashed var(--border);">
+            <button id="btn-stroke-editor" type="button" class="btn-secondary" style="width:100%; font-size:13.5px;">
+              현재 한자 획순 수정 · 자유 필기 설정
+            </button>
+          </div>
+        </div>
+
+        <!-- Tab: Decks -->
+        <div id="stab-decks" class="settings-section" style="display:none;">
+          <h3 class="settings-section-title">내 단어장 관리</h3>
+          <div class="inline-add-deck">
+            <input id="settings-new-deck-input" class="text-input" type="text" placeholder="새 단어장 이름..." />
+            <button id="btn-settings-add-deck" class="btn-primary" style="height:38px; padding:0 14px; font-size:13px;">추가</button>
+          </div>
+          <div id="deck-manage-list" class="deck-manage-list"></div>
+        </div>
+
+        <!-- Tab: Backup / Restore -->
+        <div id="stab-backup" class="settings-section" style="display:none;">
+          <h3 class="settings-section-title">백업 및 복원</h3>
+          <div class="field-hint">모든 단어장, 즐겨찾기, 오답 노트, 설정을 JSON 파일로 저장하거나 JSON/CSV 파일로 불러옵니다.</div>
+          <div class="btn-row-wrap">
+            <button id="btn-export-json" class="btn-primary">JSON 백업 내보내기</button>
+            <label class="file-label-btn">
+              JSON / 엑셀·CSV 불러오기
+              <input id="input-import-file" type="file" accept=".json,.xlsx,.xls,.csv,.txt" style="display:none;" />
+            </label>
+          </div>
+          <div class="btn-row-wrap" style="margin-top:6px;">
+            <button id="btn-clear-wrong" class="btn-danger">오답 노트 비우기</button>
+            <button id="btn-reset-all" class="btn-danger">초기 데이터로 리셋</button>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-primary" data-close="modal-settings">완료</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 5: Quiz Result Summary -->
+  <div id="modal-quiz-result" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-quiz-result-title">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2 id="modal-quiz-result-title" class="modal-title">문제 모드 결과</h2>
+        <button class="modal-close" data-close="modal-quiz-result" aria-label="닫기">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="result-score-card">
+          <div id="result-rate" class="result-rate">100%</div>
+          <div id="result-summary-text" class="result-sub">총 5자 중 5자 정답 · 오답 0자</div>
+        </div>
+        <div id="result-wrong-section" class="field-group" style="display:none;">
+          <span class="field-label">오답 한자 (오답 노트에 자동 추가됨)</span>
+          <div id="result-wrong-list" class="wrong-chip-list"></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="btn-result-review-wrong" class="btn-secondary" style="display:none;">오답 노트 복습</button>
+        <button id="btn-result-retry" class="btn-primary">다시 풀기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 6: In-page Confirm / Rename Dialog -->
+  <div id="modal-dialog" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-dialog-title">
+    <div class="modal-sheet" style="max-width:360px;">
+      <div class="modal-header">
+        <h2 id="modal-dialog-title" class="modal-title">확인</h2>
+        <button class="modal-close" data-close="modal-dialog" aria-label="닫기">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div id="modal-dialog-msg" style="font-size:14px; color:var(--text-sub);"></div>
+        <input id="modal-dialog-input" class="text-input" type="text" style="display:none;" />
+      </div>
+      <div class="modal-footer">
+        <button id="btn-dialog-cancel" class="btn-secondary">취소</button>
+        <button id="btn-dialog-ok" class="btn-primary">확인</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 7: Stroke Order Editor & Per-Char Freehand -->
+  <div id="modal-stroke-editor" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-se-title">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2 id="modal-se-title" class="modal-title">획순 수정 · 자유 필기 설정</h2>
+        <button class="modal-close" data-close="modal-stroke-editor" aria-label="닫기">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="settings-section" style="padding:10px 12px;">
+          <div class="setting-row">
+            <div>
+              <span id="se-freehand-label">이 한자만 자유 필기 모드 고정</span>
+              <small>획순 판정 없이 내가 아는 필순대로 자유롭게 연습합니다</small>
+            </div>
+            <label class="switch">
+              <input id="se-freehand-toggle" type="checkbox" />
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+
+        <div id="se-editor-area" style="display:flex; flex-direction:column; gap:10px;">
+          <div id="se-status-hint" class="field-hint" style="text-align:center;">
+            획을 터치해 선택하거나 <strong>순서대로 찍기</strong>로 한국식 획순을 직접 지정하세요.
+          </div>
+
+          <div class="se-canvas-box">
+            <svg class="grid-bg" viewBox="0 0 300 300" preserveAspectRatio="none" aria-hidden="true">
+              <line x1="150" y1="0" x2="150" y2="300" stroke="#e2e8f0" stroke-width="1.2" stroke-dasharray="5 5" />
+              <line x1="0" y1="150" x2="300" y2="150" stroke="#e2e8f0" stroke-width="1.2" stroke-dasharray="5 5" />
+            </svg>
+            <svg id="se-svg" class="se-svg" viewBox="0 0 1024 1024"></svg>
+          </div>
+
+          <div class="se-toolbar">
+            <button id="btn-se-tap-mode" type="button" class="se-chip-btn">순서대로 찍기</button>
+            <button id="btn-se-tap-undo" type="button" class="se-chip-btn" style="display:none;">한 획 되돌리기</button>
+            <button id="btn-se-preview" type="button" class="se-chip-btn">미리보기 ▷</button>
+            <button id="btn-se-reset" type="button" class="se-chip-btn">원래 획순 복원</button>
+          </div>
+
+          <div id="se-step-list" class="se-step-list"></div>
+        </div>
+
+        <div id="se-no-data-msg" class="field-hint" style="display:none; text-align:center; padding:16px 8px;">
+          이 한자는 기본 획순 데이터가 없어 자유 필기 모드로 동작합니다.
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-secondary" data-close="modal-stroke-editor">닫기</button>
+        <button id="btn-se-save" class="btn-primary">획순 저장</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'hanja_blank_stroke_app_v1';
+
+      const DEFAULT_DECK_ID = 'deck_default';
+      const SYSTEM_DECKS = {
+        ALL: '__ALL__',
+        FAV: '__FAV__',
+        WRONG: '__WRONG__'
+      };
+
+      const SAMPLE_DATA = {
+        decks: [
+          { id: DEFAULT_DECK_ID, name: '기본 단어장' }
+        ],
+        items: [
+          {
+            id: 'h_1',
+            char: '坤',
+            hunEum: '땅 곤',
+            etymology: '흙(土)이 늘어져 있는 곳(申) → 땅',
+            category: '회의문자',
+            iching: '2괘 곤(坤) 괘사',
+            deckId: DEFAULT_DECK_ID,
+            favorite: false,
+            wrongCount: 0,
+            inWrongNote: false
+          },
+          {
+            id: 'h_2',
+            char: '乾',
+            hunEum: '하늘 건',
+            etymology: '해(日)가 돋아 안개(乙)가 걷히며 하늘로 오르는 모습',
+            category: '형성',
+            iching: '1괘 건(乾) 괘사',
+            deckId: DEFAULT_DECK_ID,
+            favorite: false,
+            wrongCount: 0,
+            inWrongNote: false
+          },
+          {
+            id: 'h_3',
+            char: '屯',
+            hunEum: '어려울 둔',
+            etymology: '새싹이 딱딱한 땅을 뚫고 나오기 어려운 모양',
+            category: '상형문자',
+            iching: '3괘 둔(屯) 괘사',
+            deckId: DEFAULT_DECK_ID,
+            favorite: false,
+            wrongCount: 0,
+            inWrongNote: false
+          },
+          {
+            id: 'h_4',
+            char: '蒙',
+            hunEum: '어릴 몽',
+            etymology: '풀(艸)이 빽빽하게 덮여(冡) 앞이 가려진 모습 → 어리석다, 어리다',
+            category: '형성문자',
+            iching: '4괘 몽(蒙) 괘사',
+            deckId: DEFAULT_DECK_ID,
+            favorite: false,
+            wrongCount: 0,
+            inWrongNote: false
+          },
+          {
+            id: 'h_5',
+            char: '需',
+            hunEum: '기다릴 수',
+            etymology: '비(雨)가 내리기를 기다리며 멈춰 선(而) 모습 → 기다리다, 필요하다',
+            category: '회의문자',
+            iching: '5괘 수(需) 괘사',
+            deckId: DEFAULT_DECK_ID,
+            favorite: false,
+            wrongCount: 0,
+            inWrongNote: false
+          }
+        ],
+        settings: {
+          hintAfterMisses: 2,
+          autoAdvance: true,
+          showEtymologyDefault: true,
+          leniency: 1.8,
+          leniencyVersion: 2,
+          penOnly: false,
+          canvasSize: 0,
+          canvasAlign: 'center',
+          canvasVPos: 'top'
+        },
+        freehandChars: {},
+        customStrokes: {}
+      };
+
+      // App Runtime State
+      let store = loadStore();
+      let currentDeckId = SYSTEM_DECKS.ALL;
+      let mode = 'study'; // 'study' | 'quiz'
+      let isShuffled = false;
+      let activeOrderIds = [];
+      let currentIndex = 0;
+
+      let showOutline = false;
+      let showEtymologyCurrent = store.settings.showEtymologyDefault;
+      let isAnimating = false;
+      let isFallbackMode = false;
+      let writerInstance = null;
+      let totalStrokes = 0;
+      let currentCharMistakes = 0;
+      let autoAdvanceTimer = null;
+      let toastTimer = null;
+
+      // Quiz Session State
+      let quizSession = {
+        active: false,
+        answered: {}, // itemId -> { mistakes: number, passed: boolean }
+        wrongIds: new Set()
+      };
+
+      // Fallback Canvas Drawing State
+      let fbDrawing = false;
+      let fbLastPoint = null;
+      let fbHasInk = false;
+
+      // Dialog Callback
+      let dialogCallback = null;
+
+      // DOM References
+      const el = {
+        deckSelector: document.getElementById('deck-selector'),
+        btnOpenList: document.getElementById('btn-open-list'),
+        btnOpenBulk: document.getElementById('btn-open-bulk'),
+        btnOpenSettings: document.getElementById('btn-open-settings'),
+        btnAnimate: document.getElementById('btn-animate'),
+        btnPenOnly: document.getElementById('btn-pen-only'),
+        modeStudy: document.getElementById('mode-study'),
+        modeQuiz: document.getElementById('mode-quiz'),
+        quizStatusBar: document.getElementById('quiz-status-bar'),
+        quizLiveScore: document.getElementById('quiz-live-score'),
+        btnQuizFinish: document.getElementById('btn-quiz-finish'),
+
+        mainStage: document.getElementById('main-stage'),
+        canvasWrapper: document.getElementById('canvas-wrapper'),
+        writingCard: document.getElementById('writing-card'),
+        hanziTarget: document.getElementById('hanzi-target'),
+        strokeBadge: document.getElementById('stroke-badge'),
+        mistakePill: document.getElementById('mistake-pill'),
+        completeOverlay: document.getElementById('complete-overlay'),
+        completeOverlayText: document.getElementById('complete-overlay-text'),
+
+        fallbackLayer: document.getElementById('fallback-layer'),
+        fallbackOutline: document.getElementById('fallback-outline'),
+        fallbackCanvas: document.getElementById('fallback-canvas'),
+        fallbackBanner: document.getElementById('fallback-banner'),
+        fallbackDoneBtn: document.getElementById('fallback-done-btn'),
+
+        emptyState: document.getElementById('empty-state'),
+        emptyStateTitle: document.getElementById('empty-state-title'),
+        emptyStateDesc: document.getElementById('empty-state-desc'),
+        btnEmptyRegister: document.getElementById('btn-empty-register'),
+
+        btnToggleOutline: document.getElementById('btn-toggle-outline'),
+        btnClearCanvas: document.getElementById('btn-clear-canvas'),
+        btnStrokeEditor: document.getElementById('btn-stroke-editor'),
+
+        // Stroke Editor Modal
+        modalStrokeEditor: document.getElementById('modal-stroke-editor'),
+        modalSeTitle: document.getElementById('modal-se-title'),
+        seFreehandLabel: document.getElementById('se-freehand-label'),
+        seFreehandToggle: document.getElementById('se-freehand-toggle'),
+        seEditorArea: document.getElementById('se-editor-area'),
+        seStatusHint: document.getElementById('se-status-hint'),
+        seSvg: document.getElementById('se-svg'),
+        btnSeTapMode: document.getElementById('btn-se-tap-mode'),
+        btnSeTapUndo: document.getElementById('btn-se-tap-undo'),
+        btnSePreview: document.getElementById('btn-se-preview'),
+        btnSeReset: document.getElementById('btn-se-reset'),
+        seStepList: document.getElementById('se-step-list'),
+        seNoDataMsg: document.getElementById('se-no-data-msg'),
+        btnSeSave: document.getElementById('btn-se-save'),
+
+        infoIching: document.getElementById('info-iching'),
+        infoHunEum: document.getElementById('info-huneum'),
+        infoEtymology: document.getElementById('info-etymology'),
+        infoMeta: document.getElementById('info-meta'),
+        infoCategory: document.getElementById('info-category'),
+
+        btnPrev: document.getElementById('btn-prev'),
+        btnShuffle: document.getElementById('btn-shuffle'),
+        btnFav: document.getElementById('btn-fav'),
+        btnTts: document.getElementById('btn-tts'),
+        btnNext: document.getElementById('btn-next'),
+        progressText: document.getElementById('progress-text'),
+
+        // Bulk Modal
+        modalBulk: document.getElementById('modal-bulk'),
+        bulkDeckNewWrap: document.getElementById('bulk-deck-new-wrap'),
+        bulkDeckExistingWrap: document.getElementById('bulk-deck-existing-wrap'),
+        bulkDeckSelect: document.getElementById('bulk-deck-select'),
+        bulkNewDeckName: document.getElementById('bulk-new-deck-name'),
+        bulkExcelFile: document.getElementById('bulk-excel-file'),
+        bulkTextarea: document.getElementById('bulk-textarea'),
+        bulkParsePreview: document.getElementById('bulk-parse-preview'),
+        btnBulkSubmit: document.getElementById('btn-bulk-submit'),
+
+        // List Modal
+        modalList: document.getElementById('modal-list'),
+        listSearchInput: document.getElementById('list-search-input'),
+        listDeckFilter: document.getElementById('list-deck-filter'),
+        listCountInfo: document.getElementById('list-count-info'),
+        hanjaListContainer: document.getElementById('hanja-list-container'),
+        btnListAddSingle: document.getElementById('btn-list-add-single'),
+
+        // Edit Modal
+        modalEdit: document.getElementById('modal-edit'),
+        modalEditTitle: document.getElementById('modal-edit-title'),
+        editId: document.getElementById('edit-id'),
+        editChar: document.getElementById('edit-char'),
+        editHunEum: document.getElementById('edit-huneum'),
+        editEtymology: document.getElementById('edit-etymology'),
+        editIching: document.getElementById('edit-iching'),
+        editCategory: document.getElementById('edit-category'),
+        editDeck: document.getElementById('edit-deck'),
+        btnEditSave: document.getElementById('btn-edit-save'),
+
+        // Settings Modal
+        modalSettings: document.getElementById('modal-settings'),
+        optHintMisses: document.getElementById('opt-hint-misses'),
+        optAutoAdvance: document.getElementById('opt-auto-advance'),
+        optShowEtymology: document.getElementById('opt-show-etymology'),
+        optPenOnly: document.getElementById('opt-pen-only'),
+        optLeniency: document.getElementById('opt-leniency'),
+        optCanvasSize: document.getElementById('opt-canvas-size'),
+        optCanvasSizeVal: document.getElementById('opt-canvas-size-val'),
+        optCanvasAlign: document.getElementById('opt-canvas-align'),
+        optCanvasVPos: document.getElementById('opt-canvas-vpos'),
+        settingsNewDeckInput: document.getElementById('settings-new-deck-input'),
+        btnSettingsAddDeck: document.getElementById('btn-settings-add-deck'),
+        deckManageList: document.getElementById('deck-manage-list'),
+        btnExportJson: document.getElementById('btn-export-json'),
+        inputImportFile: document.getElementById('input-import-file'),
+        btnClearWrong: document.getElementById('btn-clear-wrong'),
+        btnResetAll: document.getElementById('btn-reset-all'),
+
+        // Quiz Result Modal
+        modalQuizResult: document.getElementById('modal-quiz-result'),
+        resultRate: document.getElementById('result-rate'),
+        resultSummaryText: document.getElementById('result-summary-text'),
+        resultWrongSection: document.getElementById('result-wrong-section'),
+        resultWrongList: document.getElementById('result-wrong-list'),
+        btnResultReviewWrong: document.getElementById('btn-result-review-wrong'),
+        btnResultRetry: document.getElementById('btn-result-retry'),
+
+        // Confirm / Rename Dialog
+        modalDialog: document.getElementById('modal-dialog'),
+        modalDialogTitle: document.getElementById('modal-dialog-title'),
+        modalDialogMsg: document.getElementById('modal-dialog-msg'),
+        modalDialogInput: document.getElementById('modal-dialog-input'),
+        btnDialogCancel: document.getElementById('btn-dialog-cancel'),
+        btnDialogOk: document.getElementById('btn-dialog-ok'),
+
+        toast: document.getElementById('toast')
+      };
+
+      // --- Storage Helpers ---
+      function cloneSample() {
+        return JSON.parse(JSON.stringify(SAMPLE_DATA));
+      }
+
+      function loadStore() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return cloneSample();
+          const parsed = JSON.parse(raw);
+          if (!parsed || !Array.isArray(parsed.decks) || !Array.isArray(parsed.items)) {
+            return cloneSample();
+          }
+          if (parsed.decks.length === 0) {
+            parsed.decks.push({ id: DEFAULT_DECK_ID, name: '기본 단어장' });
+          }
+          const mergedSettings = Object.assign({}, SAMPLE_DATA.settings, parsed.settings || {});
+          if (!parsed.settings || (parsed.settings.leniencyVersion || 0) < 2) {
+            mergedSettings.leniency = 1.8;
+            mergedSettings.leniencyVersion = 2;
+          }
+          parsed.settings = mergedSettings;
+          parsed.freehandChars = (parsed.freehandChars && typeof parsed.freehandChars === 'object') ? parsed.freehandChars : {};
+          parsed.customStrokes = (parsed.customStrokes && typeof parsed.customStrokes === 'object') ? parsed.customStrokes : {};
+          return parsed;
+        } catch (err) {
+          return cloneSample();
+        }
+      }
+
+      function saveStore() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+        } catch (err) {
+          // Ignore storage quota or sandbox restrictions gracefully
+        }
+      }
+
+      let idSeq = 0;
+      function genId(prefix) {
+        idSeq += 1;
+        return prefix + '_' + Date.now().toString(36) + '_' + idSeq.toString(36) + '_' + Math.random().toString(36).slice(2, 6);
+      }
+
+      function showToast(msg) {
+        el.toast.textContent = msg;
+        el.toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          el.toast.classList.remove('show');
+        }, 2300);
+      }
+
+      // --- Modal & Custom Dialog Helpers ---
+      function openModal(id) {
+        const m = document.getElementById(id);
+        if (m) m.classList.add('open');
+      }
+
+      function closeModal(id) {
+        const m = document.getElementById(id);
+        if (m) m.classList.remove('open');
+      }
+
+      function openConfirmDialog({ title, message, showInput = false, inputValue = '', okText = '확인', onConfirm }) {
+        el.modalDialogTitle.textContent = title;
+        el.modalDialogMsg.textContent = message;
+        if (showInput) {
+          el.modalDialogInput.style.display = 'block';
+          el.modalDialogInput.value = inputValue;
+          setTimeout(() => el.modalDialogInput.focus(), 60);
+        } else {
+          el.modalDialogInput.style.display = 'none';
+        }
+        el.btnDialogOk.textContent = okText;
+        dialogCallback = onConfirm;
+        openModal('modal-dialog');
+      }
+
+      // --- Deck & Active List Management ---
+      function getDeckItems(deckId) {
+        if (deckId === SYSTEM_DECKS.ALL) return store.items.slice();
+        if (deckId === SYSTEM_DECKS.FAV) return store.items.filter(i => i.favorite);
+        if (deckId === SYSTEM_DECKS.WRONG) return store.items.filter(i => i.inWrongNote);
+        return store.items.filter(i => i.deckId === deckId);
+      }
+
+      function getDeckName(deckId) {
+        if (deckId === SYSTEM_DECKS.ALL) return '전체 한자';
+        if (deckId === SYSTEM_DECKS.FAV) return '즐겨찾기';
+        if (deckId === SYSTEM_DECKS.WRONG) return '오답 노트';
+        const found = store.decks.find(d => d.id === deckId);
+        return found ? found.name : '기본 단어장';
+      }
+
+      function renderDeckSelectors() {
+        const allCount = store.items.length;
+        const favCount = store.items.filter(i => i.favorite).length;
+        const wrongCount = store.items.filter(i => i.inWrongNote).length;
+
+        const mainOptions = [
+          { value: SYSTEM_DECKS.ALL, label: `전체 한자 (${allCount})` },
+          { value: SYSTEM_DECKS.FAV, label: `즐겨찾기 (${favCount})` },
+          { value: SYSTEM_DECKS.WRONG, label: `오답 노트 (${wrongCount})` },
+          ...store.decks.map(d => ({
+            value: d.id,
+            label: `${d.name} (${store.items.filter(i => i.deckId === d.id).length})`
+          }))
+        ];
+
+        const validValues = new Set(mainOptions.map(o => o.value));
+        if (!validValues.has(currentDeckId)) {
+          currentDeckId = SYSTEM_DECKS.ALL;
+        }
+
+        el.deckSelector.innerHTML = mainOptions
+          .map(o => `<option value="${escapeHtml(o.value)}">${escapeHtml(o.label)}</option>`)
+          .join('');
+        el.deckSelector.value = currentDeckId;
+
+        // List filter selector
+        const prevFilter = el.listDeckFilter.value || SYSTEM_DECKS.ALL;
+        el.listDeckFilter.innerHTML = mainOptions
+          .map(o => `<option value="${escapeHtml(o.value)}">${escapeHtml(o.label)}</option>`)
+          .join('');
+        el.listDeckFilter.value = validValues.has(prevFilter) ? prevFilter : SYSTEM_DECKS.ALL;
+
+        // User decks only (for bulk & edit modals)
+        const userDeckHtml = store.decks
+          .map(d => `<option value="${escapeHtml(d.id)}">${escapeHtml(d.name)}</option>`)
+          .join('');
+        const prevBulk = el.bulkDeckSelect.value;
+        el.bulkDeckSelect.innerHTML = userDeckHtml;
+        if (store.decks.some(d => d.id === prevBulk)) {
+          el.bulkDeckSelect.value = prevBulk;
+        } else if (store.decks.some(d => d.id === currentDeckId)) {
+          el.bulkDeckSelect.value = currentDeckId;
+        }
+        el.editDeck.innerHTML = userDeckHtml;
+      }
+
+      function rebuildActiveOrder(preserveCurrentId = null) {
+        const items = getDeckItems(currentDeckId);
+        let ids = items.map(i => i.id);
+        if (isShuffled && ids.length > 1) {
+          for (let i = ids.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [ids[i], ids[j]] = [ids[j], ids[i]];
+          }
+        }
+        activeOrderIds = ids;
+
+        if (preserveCurrentId && activeOrderIds.includes(preserveCurrentId)) {
+          currentIndex = activeOrderIds.indexOf(preserveCurrentId);
+        } else {
+          currentIndex = 0;
+        }
+      }
+
+      function getCurrentItem() {
+        if (!activeOrderIds.length) return null;
+        if (currentIndex < 0) currentIndex = 0;
+        if (currentIndex >= activeOrderIds.length) currentIndex = activeOrderIds.length - 1;
+        const id = activeOrderIds[currentIndex];
+        return store.items.find(i => i.id === id) || null;
+      }
+
+      // --- Mode Switching ---
+      function setMode(newMode) {
+        if (mode === newMode && !(newMode === 'quiz' && !quizSession.active)) return;
+        clearAutoAdvance();
+        mode = newMode;
+
+        el.modeStudy.classList.toggle('active', mode === 'study');
+        el.modeStudy.setAttribute('aria-selected', mode === 'study' ? 'true' : 'false');
+        el.modeQuiz.classList.toggle('active', mode === 'quiz');
+        el.modeQuiz.setAttribute('aria-selected', mode === 'quiz' ? 'true' : 'false');
+
+        if (mode === 'quiz') {
+          startQuizSession();
+        } else {
+          quizSession.active = false;
+          el.quizStatusBar.classList.remove('visible');
+          el.btnToggleOutline.disabled = false;
+          showOutline = false;
+          showEtymologyCurrent = store.settings.showEtymologyDefault;
+          loadCurrentCharacter();
+        }
+      }
+
+      function startQuizSession() {
+        const items = getDeckItems(currentDeckId);
+        if (!items.length) {
+          showToast('출제할 한자가 없습니다.');
+          setMode('study');
+          return;
+        }
+        quizSession = {
+          active: true,
+          answered: {},
+          wrongIds: new Set()
+        };
+        currentIndex = 0;
+        showOutline = false;
+        showEtymologyCurrent = false;
+        el.quizStatusBar.classList.add('visible');
+        updateQuizStatusBar();
+        loadCurrentCharacter();
+        showToast(`문제 모드 시작 (${activeOrderIds.length}자)`);
+      }
+
+      function updateQuizStatusBar() {
+        const answeredVals = Object.values(quizSession.answered);
+        const correct = answeredVals.filter(v => v.mistakes === 0).length;
+        const wrong = answeredVals.filter(v => v.mistakes > 0).length;
+        el.quizLiveScore.textContent = `정답 ${correct} · 오답 ${wrong}`;
+      }
+
+      function finishQuizSession() {
+        clearAutoAdvance();
+        const total = activeOrderIds.length;
+        const answeredEntries = Object.entries(quizSession.answered);
+        const attempted = answeredEntries.length;
+        const correctCount = answeredEntries.filter(([, v]) => v.mistakes === 0).length;
+        const wrongIds = Array.from(quizSession.wrongIds);
+        const denom = attempted > 0 ? attempted : total;
+        const rate = denom > 0 ? Math.round((correctCount / denom) * 100) : 0;
+
+        el.resultRate.textContent = `${rate}%`;
+        el.resultSummaryText.textContent = `출제 ${total}자 중 ${attempted}자 완료 · 정답 ${correctCount}자 · 오답 ${wrongIds.length}자`;
+
+        if (wrongIds.length > 0) {
+          el.resultWrongSection.style.display = 'flex';
+          el.btnResultReviewWrong.style.display = 'inline-flex';
+          el.resultWrongList.innerHTML = wrongIds.map(id => {
+            const item = store.items.find(x => x.id === id);
+            if (!item) return '';
+            return `<span class="wrong-chip"><span class="glyph">${escapeHtml(item.char)}</span> ${escapeHtml(item.hunEum)}</span>`;
+          }).join('');
+        } else {
+          el.resultWrongSection.style.display = 'none';
+          el.btnResultReviewWrong.style.display = 'none';
+        }
+
+        openModal('modal-quiz-result');
+      }
+
+      // --- Canvas & Hanzi Writer Core ---
+      function clearAutoAdvance() {
+        if (autoAdvanceTimer) {
+          clearTimeout(autoAdvanceTimer);
+          autoAdvanceTimer = null;
+        }
+      }
+
+      function getCanvasSize() {
+        const rect = el.writingCard.getBoundingClientRect();
+        const size = Math.floor(Math.min(rect.width || 320, rect.height || 320));
+        return Math.max(200, size);
+      }
+
+      function loadCurrentCharacter() {
+        clearAutoAdvance();
+        isAnimating = false;
+        el.btnAnimate.classList.remove('playing');
+        el.completeOverlay.classList.remove('show');
+        el.writingCard.classList.remove('flash-error', 'flash-success');
+
+        const item = getCurrentItem();
+        updateNavAndProgress(item);
+
+        if (!item) {
+          writerInstance = null;
+          el.hanziTarget.innerHTML = '';
+          el.fallbackLayer.classList.remove('active');
+          el.fallbackBanner.classList.remove('visible');
+          el.fallbackDoneBtn.classList.remove('visible');
+          el.emptyState.classList.add('visible');
+
+          if (currentDeckId === SYSTEM_DECKS.FAV) {
+            el.emptyStateTitle.textContent = '즐겨찾기한 한자가 없습니다';
+            el.emptyStateDesc.textContent = '학습 중 하단의 핀 아이콘을 눌러 자주 볼 한자를 추가해 보세요.';
+          } else if (currentDeckId === SYSTEM_DECKS.WRONG) {
+            el.emptyStateTitle.textContent = '오답 노트가 비어 있습니다';
+            el.emptyStateDesc.textContent = '문제 모드에서 틀린 한자가 자동으로 이곳에 모입니다.';
+          } else {
+            el.emptyStateTitle.textContent = '등록된 한자가 없습니다';
+            el.emptyStateDesc.textContent = '일괄 등록 버튼을 눌러 나만의 한자를 추가해 보세요.';
+          }
+
+          el.infoIching.textContent = '';
+          el.infoIching.classList.add('empty');
+          el.infoHunEum.textContent = '-';
+          el.infoEtymology.classList.add('empty-note');
+          el.infoMeta.style.display = 'none';
+          el.strokeBadge.textContent = '0 / 0';
+          el.mistakePill.classList.remove('show');
+          el.btnToggleOutline.disabled = true;
+          el.btnClearCanvas.disabled = true;
+          el.btnStrokeEditor.disabled = true;
+          el.btnAnimate.disabled = true;
+          return;
+        }
+
+        el.emptyState.classList.remove('visible');
+        el.btnClearCanvas.disabled = false;
+        el.btnStrokeEditor.disabled = false;
+        el.btnToggleOutline.disabled = (mode === 'quiz');
+        el.btnAnimate.disabled = (mode === 'quiz');
+
+        const hasCustom = !!(store.customStrokes && store.customStrokes[item.char]);
+        const isPinnedFreehand = !!(store.freehandChars && store.freehandChars[item.char]);
+
+        // Default blank state on each new character
+        showOutline = false;
+        el.btnToggleOutline.classList.remove('active');
+        showEtymologyCurrent = (mode === 'quiz') ? false : store.settings.showEtymologyDefault;
+
+        currentCharMistakes = 0;
+        totalStrokes = 0;
+        updateMistakePill();
+        renderInfoArea(item);
+
+        // Initialize Hanzi Writer or Fallback
+        el.hanziTarget.innerHTML = '';
+        el.fallbackLayer.classList.remove('active');
+        el.fallbackBanner.classList.remove('visible');
+        el.fallbackDoneBtn.classList.remove('visible');
+        isFallbackMode = false;
+
+        if (isPinnedFreehand) {
+          activateFallbackCanvas(item, true);
+          return;
+        }
+
+        if (typeof HanziWriter === 'undefined') {
+          activateFallbackCanvas(item, false);
+          return;
+        }
+
+        const size = getCanvasSize();
+        el.strokeBadge.textContent = '불러오는 중...';
+
+        try {
+          writerInstance = HanziWriter.create('hanzi-target', item.char, {
+            width: size,
+            height: size,
+            padding: Math.round(size * 0.08),
+            showOutline: false,
+            showCharacter: false,
+            outlineColor: '#cbd5e1',
+            strokeColor: '#0284c7',
+            radicalColor: '#0284c7',
+            drawingColor: '#0f172a',
+            drawingWidth: Math.max(14, Math.round(size * 0.042)),
+            highlightColor: '#0ea5e9',
+            highlightCompleteColor: '#0d9488',
+            strokeAnimationSpeed: 1.85,
+            delayBetweenStrokes: 140,
+            strokeFadeDuration: 180,
+            charDataLoader: function (ch, onLoad, onError) {
+              fetchBaseCharData(ch)
+                .then(baseData => onLoad(applyCustomStrokeOrder(ch, baseData)))
+                .catch(err => onError(err));
+            },
+            onLoadCharDataSuccess: function (charData) {
+              // Guard against stale async load if user navigated away quickly
+              const latest = getCurrentItem();
+              if (!latest || latest.id !== item.id) return;
+              totalStrokes = (charData && charData.strokes) ? charData.strokes.length : 0;
+              const suffix = hasCustom ? ' · 수정됨' : '';
+              el.strokeBadge.textContent = totalStrokes ? `0 / ${totalStrokes}획${suffix}` : '백지 쓰기';
+              startWriterQuiz();
+            },
+            onLoadCharDataError: function () {
+              const latest = getCurrentItem();
+              if (!latest || latest.id !== item.id) return;
+              activateFallbackCanvas(item, false);
+            }
+          });
+        } catch (err) {
+          activateFallbackCanvas(item, false);
+        }
+      }
+
+      function startWriterQuiz() {
+        if (!writerInstance || isFallbackMode) return;
+        const item = getCurrentItem();
+        if (!item) return;
+
+        currentCharMistakes = 0;
+        updateMistakePill();
+        el.completeOverlay.classList.remove('show');
+        el.writingCard.classList.remove('flash-error', 'flash-success');
+        if (totalStrokes > 0) {
+          el.strokeBadge.textContent = `0 / ${totalStrokes}획`;
+        }
+
+        writerInstance.quiz({
+          showHintAfterMisses: Number(store.settings.hintAfterMisses) || 2,
+          highlightOnComplete: true,
+          leniency: Number(store.settings.leniency) || 1.8,
+          onMistake: function (strokeData) {
+            currentCharMistakes++;
+            updateMistakePill();
+            triggerCardFlash('error');
+
+            if (mode === 'quiz' && item) {
+              item.wrongCount = (item.wrongCount || 0) + 1;
+              item.inWrongNote = true;
+              quizSession.wrongIds.add(item.id);
+              saveStore();
+              renderDeckSelectors();
+            }
+          },
+          onCorrectStroke: function (strokeData) {
+            const doneCount = (strokeData.strokeNum || 0) + 1;
+            const total = doneCount + (strokeData.strokesRemaining || 0);
+            el.strokeBadge.textContent = `${doneCount} / ${total}획`;
+          },
+          onComplete: function (summaryData) {
+            handleCharacterComplete(item, summaryData ? summaryData.totalMistakes : currentCharMistakes);
+          }
+        });
+      }
+
+      function handleCharacterComplete(item, totalMistakes) {
+        triggerCardFlash('success');
+        el.completeOverlayText.textContent = totalMistakes === 0 ? '완벽해요!' : '완성!';
+        el.completeOverlay.classList.add('show');
+
+        if (mode === 'quiz' && item) {
+          const prev = quizSession.answered[item.id];
+          const finalMistakes = prev ? Math.max(prev.mistakes, totalMistakes) : totalMistakes;
+          quizSession.answered[item.id] = { mistakes: finalMistakes, passed: true };
+          if (finalMistakes > 0) {
+            item.inWrongNote = true;
+            quizSession.wrongIds.add(item.id);
+            saveStore();
+            renderDeckSelectors();
+          }
+          updateQuizStatusBar();
+
+          // Reveal etymology briefly upon completion in quiz mode
+          if (item.etymology) {
+            showEtymologyCurrent = true;
+            renderInfoArea(item);
+          }
+
+          const isLast = currentIndex >= activeOrderIds.length - 1;
+          if (isLast) {
+            autoAdvanceTimer = setTimeout(() => {
+              finishQuizSession();
+            }, 950);
+            return;
+          }
+        }
+
+        if (store.settings.autoAdvance && activeOrderIds.length > 1) {
+          autoAdvanceTimer = setTimeout(() => {
+            goNext();
+          }, 1000);
+        }
+      }
+
+      function triggerCardFlash(type) {
+        const cls = type === 'error' ? 'flash-error' : 'flash-success';
+        el.writingCard.classList.remove('flash-error', 'flash-success');
+        void el.writingCard.offsetWidth;
+        el.writingCard.classList.add(cls);
+        setTimeout(() => {
+          el.writingCard.classList.remove(cls);
+        }, type === 'error' ? 140 : 600);
+      }
+
+      function updateMistakePill() {
+        if (currentCharMistakes > 0) {
+          el.mistakePill.textContent = `오답 ${currentCharMistakes}회`;
+          el.mistakePill.classList.add('show');
+        } else {
+          el.mistakePill.classList.remove('show');
+        }
+      }
+
+      // --- Fallback HTML5 Canvas Freehand Mode ---
+      function activateFallbackCanvas(item, isPinnedFreehand = false) {
+        isFallbackMode = true;
+        writerInstance = null;
+        el.hanziTarget.innerHTML = '';
+        el.fallbackLayer.classList.add('active');
+        el.fallbackBanner.textContent = isPinnedFreehand
+          ? '자유 필기 고정 모드 · 상단 설정에서 해제'
+          : '획순 데이터 없음 · 자유 필기 모드';
+        el.fallbackBanner.classList.add('visible');
+        el.fallbackDoneBtn.classList.add('visible');
+        el.strokeBadge.textContent = isPinnedFreehand ? '자유 필기 고정' : '자유 필기';
+        el.fallbackOutline.textContent = item.char;
+        el.fallbackOutline.classList.toggle('visible', showOutline);
+        setupFallbackCanvasResolution();
+      }
+
+      function setupFallbackCanvasResolution() {
+        const canvas = el.fallbackCanvas;
+        const rect = el.writingCard.getBoundingClientRect();
+        const w = Math.max(200, Math.floor(rect.width));
+        const h = Math.max(200, Math.floor(rect.height));
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = w * dpr;
+        canvas.height = h * dpr;
+        const ctx = canvas.getContext('2d');
+        ctx.scale(dpr, dpr);
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = '#0284c7';
+        ctx.lineWidth = Math.max(10, Math.round(w * 0.032));
+        fbHasInk = false;
+      }
+
+      function clearFallbackCanvas() {
+        const canvas = el.fallbackCanvas;
+        const ctx = canvas.getContext('2d');
+        ctx.save();
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.restore();
+        fbHasInk = false;
+      }
+
+      function getCanvasPoint(e) {
+        const rect = el.fallbackCanvas.getBoundingClientRect();
+        return {
+          x: e.clientX - rect.left,
+          y: e.clientY - rect.top
+        };
+      }
+
+      el.fallbackCanvas.addEventListener('pointerdown', (e) => {
+        if (!isFallbackMode) return;
+        if (e.pointerType === 'pen') {
+          resetFingerAttempts();
+        }
+        if (store.settings.penOnly && e.pointerType === 'touch') {
+          notifyPenOnlyBlocked();
+          return;
+        }
+        e.preventDefault();
+        el.fallbackCanvas.setPointerCapture(e.pointerId);
+        fbDrawing = true;
+        fbHasInk = true;
+        fbLastPoint = getCanvasPoint(e);
+        const ctx = el.fallbackCanvas.getContext('2d');
+        ctx.beginPath();
+        ctx.arc(fbLastPoint.x, fbLastPoint.y, Math.max(4.5, ctx.lineWidth / 2), 0, Math.PI * 2);
+        ctx.fillStyle = '#0284c7';
+        ctx.fill();
+      });
+
+      el.fallbackCanvas.addEventListener('pointermove', (e) => {
+        if (!fbDrawing || !isFallbackMode) return;
+        e.preventDefault();
+        const pt = getCanvasPoint(e);
+        const ctx = el.fallbackCanvas.getContext('2d');
+        ctx.beginPath();
+        ctx.moveTo(fbLastPoint.x, fbLastPoint.y);
+        ctx.lineTo(pt.x, pt.y);
+        ctx.stroke();
+        fbLastPoint = pt;
+      });
+
+      function stopFbDraw(e) {
+        if (!fbDrawing) return;
+        fbDrawing = false;
+        fbLastPoint = null;
+        if (e && e.pointerId !== undefined && el.fallbackCanvas.hasPointerCapture(e.pointerId)) {
+          el.fallbackCanvas.releasePointerCapture(e.pointerId);
+        }
+      }
+
+      el.fallbackCanvas.addEventListener('pointerup', stopFbDraw);
+      el.fallbackCanvas.addEventListener('pointercancel', stopFbDraw);
+
+      el.fallbackDoneBtn.addEventListener('click', () => {
+        const item = getCurrentItem();
+        if (!item) return;
+        if (!fbHasInk) {
+          showToast('먼저 한자를 직접 써 보세요.');
+          return;
+        }
+        handleCharacterComplete(item, 0);
+      });
+
+      // --- Info Area & Navigation Updates ---
+      function renderInfoArea(item) {
+        if (item.iching && item.iching.trim()) {
+          el.infoIching.textContent = item.iching.trim();
+          el.infoIching.classList.remove('empty');
+        } else {
+          el.infoIching.textContent = '';
+          el.infoIching.classList.add('empty');
+        }
+
+        el.infoHunEum.textContent = item.hunEum || '(훈·음 없음)';
+
+        if (item.etymology && item.etymology.trim()) {
+          el.infoEtymology.classList.remove('empty-note');
+          if (showEtymologyCurrent) {
+            el.infoEtymology.classList.remove('hidden-hint');
+            el.infoEtymology.textContent = item.etymology;
+          } else {
+            el.infoEtymology.classList.add('hidden-hint');
+            el.infoEtymology.textContent = '자원 풀이 숨김 (탭하여 보기)';
+          }
+        } else {
+          el.infoEtymology.classList.add('empty-note');
+        }
+
+        if (item.category && item.category.trim()) {
+          el.infoMeta.style.display = 'inline-flex';
+          el.infoCategory.textContent = item.category;
+        } else {
+          el.infoMeta.style.display = 'none';
+        }
+      }
+
+      function updateNavAndProgress(item) {
+        const total = activeOrderIds.length;
+        el.progressText.textContent = total > 0 ? `${currentIndex + 1} / ${total}` : '0 / 0';
+        el.btnPrev.disabled = total <= 1;
+        el.btnNext.disabled = total <= 1;
+        el.btnShuffle.disabled = total <= 1;
+        el.btnFav.disabled = !item;
+        el.btnTts.disabled = !item;
+
+        el.btnShuffle.classList.toggle('active-teal', isShuffled);
+        el.btnShuffle.title = isShuffled ? '랜덤 학습 중 (누르면 순서대로)' : '순서대로 학습 중 (누르면 랜덤)';
+
+        const isFav = !!(item && item.favorite);
+        el.btnFav.classList.toggle('active-primary', isFav);
+        el.btnFav.title = isFav ? '즐겨찾기 해제' : '즐겨찾기 추가';
+      }
+
+      function goPrev() {
+        if (activeOrderIds.length <= 1) return;
+        currentIndex = (currentIndex - 1 + activeOrderIds.length) % activeOrderIds.length;
+        loadCurrentCharacter();
+      }
+
+      function goNext() {
+        if (activeOrderIds.length <= 1) return;
+        currentIndex = (currentIndex + 1) % activeOrderIds.length;
+        loadCurrentCharacter();
+      }
+
+      // --- Canvas Controls ---
+      el.btnToggleOutline.addEventListener('click', () => {
+        const item = getCurrentItem();
+        if (!item || mode === 'quiz') return;
+        showOutline = !showOutline;
+        el.btnToggleOutline.classList.toggle('active', showOutline);
+        if (isFallbackMode) {
+          el.fallbackOutline.classList.toggle('visible', showOutline);
+        } else if (writerInstance) {
+          if (showOutline) writerInstance.showOutline();
+          else writerInstance.hideOutline();
+        }
+      });
+
+      el.btnClearCanvas.addEventListener('click', () => {
+        const item = getCurrentItem();
+        if (!item) return;
+        clearAutoAdvance();
+        el.completeOverlay.classList.remove('show');
+        if (isFallbackMode) {
+          clearFallbackCanvas();
+          showToast('필기를 지웠습니다.');
+        } else if (writerInstance) {
+          isAnimating = false;
+          el.btnAnimate.classList.remove('playing');
+          writerInstance.cancelQuiz();
+          writerInstance.hideCharacter();
+          startWriterQuiz();
+        }
+      });
+
+      el.btnAnimate.addEventListener('click', () => {
+        const item = getCurrentItem();
+        if (!item || mode === 'quiz') return;
+        if (isFallbackMode || !writerInstance) {
+          showToast('이 한자는 획순 애니메이션 데이터가 없습니다.');
+          return;
+        }
+        clearAutoAdvance();
+        isAnimating = true;
+        el.btnAnimate.classList.add('playing');
+        el.completeOverlay.classList.remove('show');
+        writerInstance.cancelQuiz();
+        writerInstance.animateCharacter({
+          onComplete: function () {
+            setTimeout(() => {
+              const latest = getCurrentItem();
+              if (!latest || latest.id !== item.id || !writerInstance) return;
+              isAnimating = false;
+              el.btnAnimate.classList.remove('playing');
+              writerInstance.hideCharacter();
+              if (showOutline) writerInstance.showOutline();
+              else writerInstance.hideOutline();
+              startWriterQuiz();
+            }, 350);
+          }
+        });
+      });
+
+      // Etymology toggle on click/enter
+      function toggleEtymology() {
+        const item = getCurrentItem();
+        if (!item || !item.etymology) return;
+        showEtymologyCurrent = !showEtymologyCurrent;
+        renderInfoArea(item);
+      }
+
+      el.infoEtymology.addEventListener('click', toggleEtymology);
+      el.infoEtymology.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          toggleEtymology();
+        }
+      });
+
+      // --- Bottom Nav Controls ---
+      el.btnPrev.addEventListener('click', goPrev);
+      el.btnNext.addEventListener('click', goNext);
+
+      el.btnShuffle.addEventListener('click', () => {
+        isShuffled = !isShuffled;
+        const cur = getCurrentItem();
+        rebuildActiveOrder(cur ? cur.id : null);
+        updateNavAndProgress(getCurrentItem());
+        showToast(isShuffled ? '랜덤 순서로 섞었습니다.' : '기본 순서로 정렬했습니다.');
+      });
+
+      el.btnFav.addEventListener('click', () => {
+        const item = getCurrentItem();
+        if (!item) return;
+        item.favorite = !item.favorite;
+        saveStore();
+        renderDeckSelectors();
+
+        if (currentDeckId === SYSTEM_DECKS.FAV && !item.favorite) {
+          rebuildActiveOrder();
+          loadCurrentCharacter();
+        } else {
+          updateNavAndProgress(item);
+        }
+        showToast(item.favorite ? '즐겨찾기에 추가했습니다.' : '즐겨찾기에서 해제했습니다.');
+      });
+
+      el.btnTts.addEventListener('click', () => {
+        const item = getCurrentItem();
+        if (!item) return;
+        if (!('speechSynthesis' in window)) {
+          showToast('이 브라우저는 음성 읽기(TTS)를 지원하지 않습니다.');
+          return;
+        }
+        try {
+          window.speechSynthesis.cancel();
+          const utter = new SpeechSynthesisUtterance(item.hunEum);
+          utter.lang = 'ko-KR';
+          utter.rate = 0.95;
+          window.speechSynthesis.speak(utter);
+        } catch (err) {
+          showToast('음성 재생에 실패했습니다.');
+        }
+      });
+
+      // --- Header & Mode Events ---
+      el.deckSelector.addEventListener('change', () => {
+        currentDeckId = el.deckSelector.value;
+        rebuildActiveOrder();
+        if (mode === 'quiz') {
+          startQuizSession();
+        } else {
+          loadCurrentCharacter();
+        }
+      });
+
+      el.modeStudy.addEventListener('click', () => setMode('study'));
+      el.modeQuiz.addEventListener('click', () => setMode('quiz'));
+      el.btnQuizFinish.addEventListener('click', finishQuizSession);
+
+      el.btnResultRetry.addEventListener('click', () => {
+        closeModal('modal-quiz-result');
+        rebuildActiveOrder();
+        startQuizSession();
+      });
+
+      el.btnResultReviewWrong.addEventListener('click', () => {
+        closeModal('modal-quiz-result');
+        currentDeckId = SYSTEM_DECKS.WRONG;
+        renderDeckSelectors();
+        rebuildActiveOrder();
+        setMode('study');
+        loadCurrentCharacter();
+      });
+
+      // --- Bulk Registration & Excel Order Logic ---
+      function isHeaderRow(col0, col1) {
+        const a = (col0 || '').replace(/\s+/g, '').toLowerCase();
+        const b = (col1 || '').replace(/\s+/g, '').toLowerCase();
+        const headerKeys0 = ['한자', '글자', '문자', 'hanja', 'char', 'character'];
+        const headerKeys1 = ['훈음', '훈·음', '음훈', '뜻음', '뜻과음', 'meaning', 'reading'];
+        return headerKeys0.includes(a) && headerKeys1.includes(b);
+      }
+
+      function splitCsvLine(line) {
+        const result = [];
+        let current = '';
+        let inQuotes = false;
+        for (let i = 0; i < line.length; i++) {
+          const ch = line[i];
+          if (ch === '"') {
+            if (inQuotes && line[i + 1] === '"') {
+              current += '"';
+              i++;
+            } else {
+              inQuotes = !inQuotes;
+            }
+          } else if (ch === ',' && !inQuotes) {
+            result.push(current);
+            current = '';
+          } else {
+            current += ch;
+          }
+        }
+        result.push(current);
+        return result;
+      }
+
+      function parseMetaColumns(col3, col4) {
+        const c3 = (col3 || '').trim();
+        const c4 = (col4 || '').trim();
+        // If 5th column is explicitly provided, treat col3=category, col4=iching (unless col3 is iching)
+        if (c4) {
+          if (/[괘효]/.test(c3) && !/[괘효]/.test(c4)) {
+            return { iching: c3, category: c4 };
+          }
+          return { category: c3, iching: c4 };
+        }
+        if (!c3) return { category: '', iching: '' };
+
+        // Smart split for combined 4th column like "1괘 건(乾) 괘사 · 형성" or "2괘 곤(坤) 육이 · 회의문자"
+        const dotMatch = c3.split(/\s*[·•ㆍ]\s*/);
+        if (dotMatch.length >= 2) {
+          const lastPart = dotMatch[dotMatch.length - 1].trim();
+          const frontPart = dotMatch.slice(0, -1).join(' · ').trim();
+          const isYukseo = /^(상형|지사|회의|형성|전주|가차)(문자)?$/.test(lastPart);
+          if (isYukseo || /[괘효]/.test(frontPart)) {
+            return { iching: frontPart, category: lastPart };
+          }
+        }
+
+        // Single value in col3: detect whether it is I-Ching info or 육서 category
+        if (/[괘효]/.test(c3)) {
+          return { iching: c3, category: '' };
+        }
+        return { category: c3, iching: '' };
+      }
+
+      function parseBulkText(rawText) {
+        const lines = rawText.split(/\r?\n/);
+        const results = [];
+        for (let idx = 0; idx < lines.length; idx++) {
+          const line = lines[idx].trim();
+          if (!line) continue;
+
+          let parts;
+          if (line.includes('\t')) {
+            parts = line.split('\t');
+          } else if (line.includes('|')) {
+            parts = line.split('|');
+          } else {
+            parts = splitCsvLine(line);
+          }
+
+          const cleaned = parts.map(p => String(p || '').trim());
+          const charStr = cleaned[0] || '';
+          const hunEum = cleaned[1] || '';
+          if (!charStr || !hunEum) continue;
+          if (results.length === 0 && isHeaderRow(charStr, hunEum)) continue;
+
+          // Take first Unicode character (handles surrogate pairs properly)
+          const firstChar = Array.from(charStr)[0];
+          const meta = parseMetaColumns(cleaned[3] || '', cleaned[4] || '');
+          results.push({
+            char: firstChar,
+            hunEum: hunEum,
+            etymology: cleaned[2] || '',
+            category: meta.category,
+            iching: meta.iching
+          });
+        }
+        return results;
+      }
+
+      function parseExcelRowsToText(rows) {
+        const outLines = [];
+        for (let i = 0; i < rows.length; i++) {
+          const r = Array.isArray(rows[i]) ? rows[i] : [];
+          const c0 = String(r[0] ?? '').trim();
+          const c1 = String(r[1] ?? '').trim();
+          const c2 = String(r[2] ?? '').trim();
+          const c3 = String(r[3] ?? '').trim();
+          const c4 = String(r[4] ?? '').trim();
+          if (!c0 || !c1) continue;
+          if (outLines.length === 0 && isHeaderRow(c0, c1)) continue;
+          const cols = [c0, c1];
+          if (c2 || c3 || c4) cols.push(c2);
+          if (c3 || c4) cols.push(c3);
+          if (c4) cols.push(c4);
+          outLines.push(cols.join(' | '));
+        }
+        return outLines.join('\n');
+      }
+
+      function readSpreadsheetFile(file, onLoaded) {
+        const lowerName = file.name.toLowerCase();
+        const baseName = file.name.replace(/\.[^.]+$/, '').trim();
+
+        if (lowerName.endsWith('.xlsx') || lowerName.endsWith('.xls')) {
+          if (typeof XLSX === 'undefined') {
+            showToast('엑셀(.xlsx) 파서를 불러오지 못했습니다. CSV로 저장하거나 엑셀에서 복사해 붙여넣어 주세요.');
+            return;
+          }
+          const reader = new FileReader();
+          reader.onload = function (ev) {
+            try {
+              const data = new Uint8Array(ev.target.result);
+              const wb = XLSX.read(data, { type: 'array' });
+              const firstSheetName = wb.SheetNames[0];
+              const sheet = wb.Sheets[firstSheetName];
+              const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+              const text = parseExcelRowsToText(rows);
+              onLoaded(text, baseName);
+            } catch (err) {
+              showToast('엑셀 파일을 읽는 중 오류가 발생했습니다.');
+            }
+          };
+          reader.readAsArrayBuffer(file);
+        } else {
+          const reader = new FileReader();
+          reader.onload = function (ev) {
+            const text = String(ev.target.result || '').replace(/^\uFEFF/, '');
+            onLoaded(text, baseName);
+          };
+          reader.readAsText(file, 'utf-8');
+        }
+      }
+
+      function registerRowsInOrder(parsedRows, targetDeckId, dupMode) {
+        let added = 0;
+        let updated = 0;
+        let skipped = 0;
+
+        if (dupMode === 'keep') {
+          for (const row of parsedRows) {
+            store.items.push({
+              id: genId('h'),
+              char: row.char,
+              hunEum: row.hunEum,
+              etymology: row.etymology,
+              category: row.category,
+              iching: row.iching || '',
+              deckId: targetDeckId,
+              favorite: false,
+              wrongCount: 0,
+              inWrongNote: false
+            });
+            added++;
+          }
+          return { added, updated, skipped };
+        }
+
+        // Deduplicate within incoming Excel list when overwrite/skip is selected
+        const orderedRows = [];
+        const seenInBatch = new Map();
+        for (const row of parsedRows) {
+          if (seenInBatch.has(row.char)) {
+            if (dupMode === 'overwrite') {
+              orderedRows[seenInBatch.get(row.char)] = row;
+            }
+          } else {
+            seenInBatch.set(row.char, orderedRows.length);
+            orderedRows.push(row);
+          }
+        }
+
+        // Preserve exact Excel order: when overwriting, relocate existing items into exact batch order
+        for (const row of orderedRows) {
+          const existingIdx = store.items.findIndex(i => i.char === row.char);
+          if (existingIdx !== -1) {
+            if (dupMode === 'overwrite') {
+              const existing = store.items.splice(existingIdx, 1)[0];
+              existing.hunEum = row.hunEum;
+              existing.etymology = row.etymology;
+              existing.category = row.category;
+              existing.iching = row.iching || '';
+              existing.deckId = targetDeckId;
+              store.items.push(existing);
+              updated++;
+            } else {
+              skipped++;
+            }
+          } else {
+            store.items.push({
+              id: genId('h'),
+              char: row.char,
+              hunEum: row.hunEum,
+              etymology: row.etymology,
+              category: row.category,
+              iching: row.iching || '',
+              deckId: targetDeckId,
+              favorite: false,
+              wrongCount: 0,
+              inWrongNote: false
+            });
+            added++;
+          }
+        }
+
+        return { added, updated, skipped };
+      }
+
+      function syncBulkDeckModeUI() {
+        const modeVal = document.querySelector('input[name="bulk-deck-mode"]:checked')?.value || 'new';
+        el.bulkDeckNewWrap.style.display = modeVal === 'new' ? 'block' : 'none';
+        el.bulkDeckExistingWrap.style.display = modeVal === 'existing' ? 'block' : 'none';
+      }
+
+      document.querySelectorAll('input[name="bulk-deck-mode"]').forEach(radio => {
+        radio.addEventListener('change', syncBulkDeckModeUI);
+      });
+
+      function updateBulkPreview() {
+        const parsed = parseBulkText(el.bulkTextarea.value);
+        if (!el.bulkTextarea.value.trim()) {
+          el.bulkParsePreview.textContent = '입력 대기 중';
+        } else if (parsed.length === 0) {
+          el.bulkParsePreview.textContent = '인식된 한자가 없습니다. "한자 | 훈음" 형식으로 입력해 주세요.';
+        } else {
+          const sample = parsed.slice(0, 4).map((p, idx) => `${idx + 1}.${p.char}(${p.hunEum})`).join(', ');
+          el.bulkParsePreview.textContent = `총 ${parsed.length}자 (순서 유지): ${sample}${parsed.length > 4 ? ' ...' : ''}`;
+        }
+      }
+
+      el.bulkTextarea.addEventListener('input', updateBulkPreview);
+
+      el.bulkExcelFile.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        readSpreadsheetFile(file, (text, baseName) => {
+          el.bulkTextarea.value = text;
+          if (!el.bulkNewDeckName.value.trim() && baseName) {
+            el.bulkNewDeckName.value = baseName;
+          }
+          const newRadio = document.querySelector('input[name="bulk-deck-mode"][value="new"]');
+          if (newRadio && !el.bulkNewDeckName.value.trim()) {
+            newRadio.checked = true;
+            syncBulkDeckModeUI();
+          }
+          updateBulkPreview();
+          const count = parseBulkText(text).length;
+          showToast(count > 0 ? `파일에서 ${count}자를 순서대로 불러왔습니다.` : '파일에서 한자 데이터를 찾지 못했습니다.');
+        });
+        el.bulkExcelFile.value = '';
+      });
+
+      el.btnOpenBulk.addEventListener('click', () => {
+        renderDeckSelectors();
+        syncBulkDeckModeUI();
+        updateBulkPreview();
+        openModal('modal-bulk');
+      });
+
+      el.btnEmptyRegister.addEventListener('click', () => {
+        renderDeckSelectors();
+        syncBulkDeckModeUI();
+        updateBulkPreview();
+        openModal('modal-bulk');
+      });
+
+      el.btnBulkSubmit.addEventListener('click', () => {
+        const parsed = parseBulkText(el.bulkTextarea.value);
+        if (!parsed.length) {
+          showToast('등록할 유효한 한자 데이터가 없습니다.');
+          return;
+        }
+
+        const deckMode = document.querySelector('input[name="bulk-deck-mode"]:checked')?.value || 'new';
+        let targetDeckId;
+
+        if (deckMode === 'new') {
+          const newName = el.bulkNewDeckName.value.trim();
+          if (!newName) {
+            showToast('새 단어장 이름을 입력하거나 기존 단어장을 선택해 주세요.');
+            el.bulkNewDeckName.focus();
+            return;
+          }
+          const sameNameDeck = store.decks.find(d => d.name === newName);
+          if (sameNameDeck) {
+            targetDeckId = sameNameDeck.id;
+          } else {
+            const createdDeck = { id: genId('deck'), name: newName };
+            store.decks.push(createdDeck);
+            targetDeckId = createdDeck.id;
+          }
+        } else {
+          targetDeckId = el.bulkDeckSelect.value || store.decks[0].id;
+        }
+
+        const dupMode = document.querySelector('input[name="bulk-dup"]:checked').value;
+        const { added, updated, skipped } = registerRowsInOrder(parsed, targetDeckId, dupMode);
+
+        saveStore();
+        isShuffled = false; // Ensure exact Excel order on immediate study
+        currentDeckId = targetDeckId;
+        renderDeckSelectors();
+        rebuildActiveOrder();
+        loadCurrentCharacter();
+        el.bulkTextarea.value = '';
+        el.bulkNewDeckName.value = '';
+        closeModal('modal-bulk');
+        showToast(`"${getDeckName(targetDeckId)}"에 순서대로 등록 완료 (추가 ${added} · 덮어쓰기 ${updated} · 건너뜀 ${skipped})`);
+      });
+
+      // --- Full List & Search Modal ---
+      function renderHanjaList() {
+        const query = (el.listSearchInput.value || '').trim().toLowerCase();
+        const deckFilter = el.listDeckFilter.value || SYSTEM_DECKS.ALL;
+        const baseItems = getDeckItems(deckFilter);
+
+        const filtered = baseItems.filter(item => {
+          if (!query) return true;
+          return (
+            item.char.toLowerCase().includes(query) ||
+            (item.hunEum || '').toLowerCase().includes(query) ||
+            (item.etymology || '').toLowerCase().includes(query) ||
+            (item.category || '').toLowerCase().includes(query) ||
+            (item.iching || '').toLowerCase().includes(query)
+          );
+        });
+
+        el.listCountInfo.textContent = `표시 ${filtered.length}자 / 전체 ${store.items.length}자`;
+
+        if (!filtered.length) {
+          el.hanjaListContainer.innerHTML = `<div style="text-align:center; padding:28px 10px; color:var(--text-muted); font-size:13.5px;">일치하는 한자가 없습니다.</div>`;
+          return;
+        }
+
+        const cur = getCurrentItem();
+        el.hanjaListContainer.innerHTML = filtered.map(item => {
+          const isCurrent = cur && cur.id === item.id;
+          const deckName = getDeckName(item.deckId);
+          return `
+            <div class="hanja-item ${isCurrent ? 'current' : ''}" data-id="${escapeHtml(item.id)}">
+              <div class="hanja-glyph-box" data-action="jump">${escapeHtml(item.char)}</div>
+              <div class="hanja-item-info" data-action="jump">
+                <div class="hanja-item-top">
+                  <span class="hanja-item-huneum">${escapeHtml(item.hunEum)}</span>
+                  <span class="hanja-item-deck">${escapeHtml(deckName)}</span>
+                  ${item.iching ? `<span class="hanja-item-deck" style="background:#fef3c7; color:#92400e; border-color:#fde68a;">${escapeHtml(item.iching)}</span>` : ''}
+                  ${item.inWrongNote ? `<span class="hanja-item-deck" style="background:var(--danger-soft); color:var(--danger); border-color:#fecdd3;">오답</span>` : ''}
+                </div>
+                <div class="hanja-item-sub">${escapeHtml(item.etymology || item.category || '자원 풀이 없음')}</div>
+              </div>
+              <div class="hanja-item-actions">
+                <button class="mini-icon-btn ${item.favorite ? 'fav-on' : ''}" data-action="fav" title="즐겨찾기">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="${item.favorite ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2">
+                    <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+                  </svg>
+                </button>
+                <button class="mini-icon-btn" data-action="edit" title="수정">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 20h9"></path>
+                    <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+                  </svg>
+                </button>
+                <button class="mini-icon-btn del-btn" data-action="delete" title="삭제">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="3 6 5 6 21 6"></polyline>
+                    <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+                    <path d="M10 11v6"></path>
+                    <path d="M14 11v6"></path>
+                  </svg>
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      el.btnOpenList.addEventListener('click', () => {
+        renderDeckSelectors();
+        el.listDeckFilter.value = currentDeckId;
+        el.listSearchInput.value = '';
+        renderHanjaList();
+        openModal('modal-list');
+      });
+
+      el.listSearchInput.addEventListener('input', renderHanjaList);
+      el.listDeckFilter.addEventListener('change', renderHanjaList);
+
+      el.hanjaListContainer.addEventListener('click', (e) => {
+        const row = e.target.closest('.hanja-item');
+        if (!row) return;
+        const id = row.getAttribute('data-id');
+        const actionEl = e.target.closest('[data-action]');
+        const action = actionEl ? actionEl.getAttribute('data-action') : 'jump';
+        const item = store.items.find(i => i.id === id);
+        if (!item) return;
+
+        if (action === 'jump') {
+          const filterDeck = el.listDeckFilter.value;
+          currentDeckId = filterDeck;
+          renderDeckSelectors();
+          rebuildActiveOrder(item.id);
+          loadCurrentCharacter();
+          closeModal('modal-list');
+        } else if (action === 'fav') {
+          item.favorite = !item.favorite;
+          saveStore();
+          renderDeckSelectors();
+          renderHanjaList();
+          updateNavAndProgress(getCurrentItem());
+        } else if (action === 'edit') {
+          openEditModal(item);
+        } else if (action === 'delete') {
+          openConfirmDialog({
+            title: '한자 삭제',
+            message: `"${item.char} (${item.hunEum})" 항목을 삭제할까요?`,
+            okText: '삭제',
+            onConfirm: () => {
+              store.items = store.items.filter(i => i.id !== id);
+              saveStore();
+              renderDeckSelectors();
+              rebuildActiveOrder();
+              loadCurrentCharacter();
+              renderHanjaList();
+              showToast('한자를 삭제했습니다.');
+            }
+          });
+        }
+      });
+
+      // --- Add / Edit Single Hanja ---
+      function openEditModal(item = null) {
+        renderDeckSelectors();
+        if (item) {
+          el.modalEditTitle.textContent = '한자 수정';
+          el.editId.value = item.id;
+          el.editChar.value = item.char;
+          el.editHunEum.value = item.hunEum;
+          el.editEtymology.value = item.etymology || '';
+          el.editIching.value = item.iching || '';
+          el.editCategory.value = item.category || '';
+          el.editDeck.value = store.decks.some(d => d.id === item.deckId) ? item.deckId : store.decks[0].id;
+        } else {
+          el.modalEditTitle.textContent = '새 한자 추가';
+          el.editId.value = '';
+          el.editChar.value = '';
+          el.editHunEum.value = '';
+          el.editEtymology.value = '';
+          el.editIching.value = '';
+          el.editCategory.value = '';
+          el.editDeck.value = store.decks.some(d => d.id === currentDeckId) ? currentDeckId : store.decks[0].id;
+        }
+        openModal('modal-edit');
+      }
+
+      el.btnListAddSingle.addEventListener('click', () => openEditModal(null));
+
+      el.btnEditSave.addEventListener('click', () => {
+        const charRaw = el.editChar.value.trim();
+        const hunEum = el.editHunEum.value.trim();
+        if (!charRaw || !hunEum) {
+          showToast('한자와 훈·음은 필수 입력 항목입니다.');
+          return;
+        }
+        const firstChar = Array.from(charRaw)[0];
+        const etymology = el.editEtymology.value.trim();
+        const iching = el.editIching.value.trim();
+        const category = el.editCategory.value.trim();
+        const deckId = el.editDeck.value || store.decks[0].id;
+        const editId = el.editId.value;
+
+        if (editId) {
+          const item = store.items.find(i => i.id === editId);
+          if (item) {
+            item.char = firstChar;
+            item.hunEum = hunEum;
+            item.etymology = etymology;
+            item.iching = iching;
+            item.category = category;
+            item.deckId = deckId;
+          }
+          showToast('한자 정보를 수정했습니다.');
+        } else {
+          store.items.push({
+            id: genId('h'),
+            char: firstChar,
+            hunEum,
+            etymology,
+            iching,
+            category,
+            deckId,
+            favorite: false,
+            wrongCount: 0,
+            inWrongNote: false
+          });
+          showToast('새 한자를 추가했습니다.');
+        }
+
+        saveStore();
+        renderDeckSelectors();
+        const cur = getCurrentItem();
+        rebuildActiveOrder(cur ? cur.id : null);
+        loadCurrentCharacter();
+        renderHanjaList();
+        closeModal('modal-edit');
+      });
+
+      // --- Settings, Deck Management & Backup/Restore ---
+      function syncPenOnlyUI() {
+        const on = !!store.settings.penOnly;
+        el.btnPenOnly.classList.toggle('active', on);
+        el.btnPenOnly.setAttribute('aria-pressed', on ? 'true' : 'false');
+        el.optPenOnly.checked = on;
+      }
+
+      function togglePenOnly(nextVal) {
+        store.settings.penOnly = typeof nextVal === 'boolean' ? nextVal : !store.settings.penOnly;
+        saveStore();
+        syncPenOnlyUI();
+        showToast(store.settings.penOnly
+          ? '펜 전용 모드 켜짐 (애플펜슬·S펜만 인식)'
+          : '펜 전용 모드 꺼짐 (손가락·펜 모두 인식)');
+      }
+
+      el.btnPenOnly.addEventListener('click', () => togglePenOnly());
+      el.optPenOnly.addEventListener('change', () => togglePenOnly(el.optPenOnly.checked));
+
+      // Capture-phase finger/palm rejection for Apple Pencil (iPad) & S Pen (Galaxy)
+      let lastTouchPointerType = null;
+      let lastPenNoticeAt = 0;
+      let fingerAttemptTimes = [];
+
+      function resetFingerAttempts() {
+        fingerAttemptTimes = [];
+      }
+
+      function notifyPenOnlyBlocked() {
+        const now = Date.now();
+        // Keep only recent finger attempts within 2.5 seconds; ignore duplicate pointerdown+touchstart pair (<120ms)
+        if (fingerAttemptTimes.length > 0 && now - fingerAttemptTimes[fingerAttemptTimes.length - 1] < 120) {
+          return;
+        }
+        fingerAttemptTimes = fingerAttemptTimes.filter(t => now - t <= 2500);
+        fingerAttemptTimes.push(now);
+        if (fingerAttemptTimes.length >= 3 && now - lastPenNoticeAt > 4000) {
+          lastPenNoticeAt = now;
+          fingerAttemptTimes = [];
+          showToast('펜 전용 모드가 켜져 있습니다. 펜으로 써 주세요.');
+        }
+      }
+
+      function isFingerTouchEvent(e) {
+        const list = (e.changedTouches && e.changedTouches.length) ? e.changedTouches : e.touches;
+        if (list && list.length > 0) {
+          const t = list[0];
+          if (typeof t.touchType === 'string') {
+            return t.touchType !== 'stylus';
+          }
+        }
+        return lastTouchPointerType === 'touch';
+      }
+
+      ['pointerdown', 'pointermove', 'pointerup'].forEach(evtName => {
+        el.hanziTarget.addEventListener(evtName, (e) => {
+          if (e.pointerType === 'pen') {
+            lastTouchPointerType = 'pen';
+            resetFingerAttempts();
+          } else if (e.pointerType === 'touch') {
+            lastTouchPointerType = 'touch';
+          }
+          if (store.settings.penOnly && e.pointerType === 'touch') {
+            e.stopImmediatePropagation();
+            e.stopPropagation();
+            e.preventDefault();
+            if (evtName === 'pointerdown') notifyPenOnlyBlocked();
+          }
+        }, { capture: true, passive: false });
+      });
+
+      ['touchstart', 'touchmove', 'touchend'].forEach(evtName => {
+        el.hanziTarget.addEventListener(evtName, (e) => {
+          if (!store.settings.penOnly) return;
+          if (isFingerTouchEvent(e)) {
+            e.stopImmediatePropagation();
+            e.stopPropagation();
+            e.preventDefault();
+            if (evtName === 'touchstart') notifyPenOnlyBlocked();
+          }
+        }, { capture: true, passive: false });
+      });
+
+      function applyCanvasLayoutSettings(reloadCanvas = false) {
+        const sizeVal = Number(store.settings.canvasSize) || 0;
+        if (sizeVal > 0) {
+          document.documentElement.style.setProperty('--user-canvas-size', sizeVal + 'px');
+        } else {
+          document.documentElement.style.removeProperty('--user-canvas-size');
+        }
+
+        const align = store.settings.canvasAlign || 'center';
+        el.canvasWrapper.classList.remove('h-left', 'h-center', 'h-right');
+        el.canvasWrapper.classList.add('h-' + align);
+
+        const vpos = store.settings.canvasVPos || 'top';
+        el.mainStage.classList.toggle('pos-bottom', vpos === 'bottom');
+
+        if (reloadCanvas) {
+          requestAnimationFrame(() => {
+            if (isFallbackMode) {
+              setupFallbackCanvasResolution();
+            } else if (getCurrentItem()) {
+              loadCurrentCharacter();
+            }
+          });
+        }
+      }
+
+      function syncSettingsUI() {
+        el.optHintMisses.value = String(store.settings.hintAfterMisses || 2);
+        el.optAutoAdvance.checked = !!store.settings.autoAdvance;
+        el.optShowEtymology.checked = !!store.settings.showEtymologyDefault;
+        el.optPenOnly.checked = !!store.settings.penOnly;
+        el.optLeniency.value = String(store.settings.leniency || 1.8);
+
+        const savedSize = Number(store.settings.canvasSize) || 0;
+        const defaultRange = window.innerWidth >= 680 ? 460 : 344;
+        el.optCanvasSize.value = String(savedSize > 0 ? savedSize : defaultRange);
+        el.optCanvasSizeVal.textContent = savedSize > 0 ? `${savedSize}px` : '기본';
+        el.optCanvasAlign.value = store.settings.canvasAlign || 'center';
+        el.optCanvasVPos.value = store.settings.canvasVPos || 'top';
+
+        const curItem = getCurrentItem();
+        if (curItem) {
+          el.btnStrokeEditor.disabled = false;
+          el.btnStrokeEditor.textContent = `"${curItem.char} (${curItem.hunEum})" 획순 수정 · 자유 필기 설정`;
+        } else {
+          el.btnStrokeEditor.disabled = true;
+          el.btnStrokeEditor.textContent = '현재 한자 획순 수정 · 자유 필기 설정';
+        }
+
+        renderDeckManageList();
+      }
+
+      function renderDeckManageList() {
+        el.deckManageList.innerHTML = store.decks.map(d => {
+          const count = store.items.filter(i => i.deckId === d.id).length;
+          return `
+            <div class="deck-manage-row" data-deck-id="${escapeHtml(d.id)}">
+              <span>${escapeHtml(d.name)} <small style="color:var(--text-muted); font-weight:500;">(${count}자)</small></span>
+              <div class="deck-manage-actions">
+                <button class="mini-icon-btn" data-deck-action="rename" title="이름 변경">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 20h9"></path>
+                    <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+                  </svg>
+                </button>
+                <button class="mini-icon-btn del-btn" data-deck-action="delete" title="단어장 삭제" ${store.decks.length <= 1 ? 'disabled' : ''}>
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="3 6 5 6 21 6"></polyline>
+                    <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+                  </svg>
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      el.btnOpenSettings.addEventListener('click', () => {
+        syncSettingsUI();
+        openModal('modal-settings');
+      });
+
+      // Settings Tabs
+      document.querySelectorAll('[data-settings-tab]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const target = btn.getAttribute('data-settings-tab');
+          document.querySelectorAll('[data-settings-tab]').forEach(b => b.classList.toggle('active', b === btn));
+          document.getElementById('stab-options').style.display = target === 'options' ? 'flex' : 'none';
+          document.getElementById('stab-decks').style.display = target === 'decks' ? 'flex' : 'none';
+          document.getElementById('stab-backup').style.display = target === 'backup' ? 'flex' : 'none';
+        });
+      });
+
+      el.optHintMisses.addEventListener('change', () => {
+        store.settings.hintAfterMisses = Number(el.optHintMisses.value);
+        saveStore();
+        if (!isFallbackMode && writerInstance) startWriterQuiz();
+      });
+
+      el.optAutoAdvance.addEventListener('change', () => {
+        store.settings.autoAdvance = el.optAutoAdvance.checked;
+        saveStore();
+      });
+
+      el.optShowEtymology.addEventListener('change', () => {
+        store.settings.showEtymologyDefault = el.optShowEtymology.checked;
+        saveStore();
+        if (mode === 'study') {
+          showEtymologyCurrent = store.settings.showEtymologyDefault;
+          const item = getCurrentItem();
+          if (item) renderInfoArea(item);
+        }
+      });
+
+      el.optLeniency.addEventListener('change', () => {
+        store.settings.leniency = Number(el.optLeniency.value);
+        saveStore();
+        if (!isFallbackMode && writerInstance) startWriterQuiz();
+      });
+
+      el.optCanvasSize.addEventListener('input', () => {
+        const val = Number(el.optCanvasSize.value);
+        store.settings.canvasSize = val;
+        el.optCanvasSizeVal.textContent = `${val}px`;
+        applyCanvasLayoutSettings(false);
+      });
+
+      el.optCanvasSize.addEventListener('change', () => {
+        store.settings.canvasSize = Number(el.optCanvasSize.value);
+        saveStore();
+        applyCanvasLayoutSettings(true);
+      });
+
+      el.optCanvasAlign.addEventListener('change', () => {
+        store.settings.canvasAlign = el.optCanvasAlign.value;
+        saveStore();
+        applyCanvasLayoutSettings(false);
+      });
+
+      el.optCanvasVPos.addEventListener('change', () => {
+        store.settings.canvasVPos = el.optCanvasVPos.value;
+        saveStore();
+        applyCanvasLayoutSettings(false);
+      });
+
+      el.btnSettingsAddDeck.addEventListener('click', () => {
+        const name = el.settingsNewDeckInput.value.trim();
+        if (!name) {
+          showToast('단어장 이름을 입력해 주세요.');
+          return;
+        }
+        store.decks.push({ id: genId('deck'), name });
+        saveStore();
+        el.settingsNewDeckInput.value = '';
+        renderDeckSelectors();
+        renderDeckManageList();
+        showToast(`"${name}" 단어장을 추가했습니다.`);
+      });
+
+      el.deckManageList.addEventListener('click', (e) => {
+        const row = e.target.closest('.deck-manage-row');
+        const btn = e.target.closest('[data-deck-action]');
+        if (!row || !btn || btn.disabled) return;
+        const deckId = row.getAttribute('data-deck-id');
+        const action = btn.getAttribute('data-deck-action');
+        const deck = store.decks.find(d => d.id === deckId);
+        if (!deck) return;
+
+        if (action === 'rename') {
+          openConfirmDialog({
+            title: '단어장 이름 변경',
+            message: '새로운 단어장 이름을 입력하세요.',
+            showInput: true,
+            inputValue: deck.name,
+            okText: '변경',
+            onConfirm: (val) => {
+              const nextName = (val || '').trim();
+              if (!nextName) return;
+              deck.name = nextName;
+              saveStore();
+              renderDeckSelectors();
+              renderDeckManageList();
+              showToast('단어장 이름을 변경했습니다.');
+            }
+          });
+        } else if (action === 'delete') {
+          if (store.decks.length <= 1) {
+            showToast('최소 1개의 단어장이 필요합니다.');
+            return;
+          }
+          const count = store.items.filter(i => i.deckId === deckId).length;
+          openConfirmDialog({
+            title: '단어장 삭제',
+            message: `"${deck.name}" 단어장을 삭제할까요? 소속된 ${count}자는 첫 번째 단어장으로 이동됩니다.`,
+            okText: '삭제',
+            onConfirm: () => {
+              const fallbackDeck = store.decks.find(d => d.id !== deckId);
+              store.items.forEach(i => {
+                if (i.deckId === deckId) i.deckId = fallbackDeck.id;
+              });
+              store.decks = store.decks.filter(d => d.id !== deckId);
+              if (currentDeckId === deckId) currentDeckId = SYSTEM_DECKS.ALL;
+              saveStore();
+              renderDeckSelectors();
+              renderDeckManageList();
+              rebuildActiveOrder();
+              loadCurrentCharacter();
+              showToast('단어장을 삭제했습니다.');
+            }
+          });
+        }
+      });
+
+      // Backup Export JSON
+      el.btnExportJson.addEventListener('click', () => {
+        const payload = JSON.stringify(store, null, 2);
+        const blob = new Blob([payload], { type: 'application/json;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        const dateStr = new Date().toISOString().slice(0, 10);
+        a.href = url;
+        a.download = `hanja-stroke-backup-${dateStr}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('JSON 백업 파일을 다운로드했습니다.');
+      });
+
+      // Restore Import JSON / Excel / CSV
+      el.inputImportFile.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const lowerName = file.name.toLowerCase();
+
+        if (lowerName.endsWith('.xlsx') || lowerName.endsWith('.xls')) {
+          readSpreadsheetFile(file, (text, baseName) => {
+            const parsedRows = parseBulkText(text);
+            if (!parsedRows.length) {
+              showToast('엑셀 파일에서 한자 데이터를 찾지 못했습니다.');
+              return;
+            }
+            const deckName = baseName || '엑셀 단어장';
+            let targetDeck = store.decks.find(d => d.name === deckName);
+            if (!targetDeck) {
+              targetDeck = { id: genId('deck'), name: deckName };
+              store.decks.push(targetDeck);
+            }
+            const { added, updated } = registerRowsInOrder(parsedRows, targetDeck.id, 'keep');
+            saveStore();
+            isShuffled = false;
+            currentDeckId = targetDeck.id;
+            renderDeckSelectors();
+            syncSettingsUI();
+            rebuildActiveOrder();
+            loadCurrentCharacter();
+            showToast(`"${deckName}"에 순서대로 불러오기 완료 (추가 ${added} · 덮어쓰기 ${updated})`);
+          });
+          el.inputImportFile.value = '';
+          return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = function (ev) {
+          const text = String(ev.target.result || '').replace(/^\uFEFF/, '');
+          const baseName = file.name.replace(/\.[^.]+$/, '').trim();
+
+          if (lowerName.endsWith('.json') || text.trim().startsWith('{')) {
+            try {
+              const parsed = JSON.parse(text);
+              if (!Array.isArray(parsed.decks) || !Array.isArray(parsed.items)) {
+                throw new Error('Invalid format');
+              }
+              if (parsed.decks.length === 0) {
+                parsed.decks.push({ id: DEFAULT_DECK_ID, name: '기본 단어장' });
+              }
+              store = {
+                decks: parsed.decks,
+                items: parsed.items,
+                settings: Object.assign({}, SAMPLE_DATA.settings, parsed.settings || {}),
+                freehandChars: (parsed.freehandChars && typeof parsed.freehandChars === 'object') ? parsed.freehandChars : {},
+                customStrokes: (parsed.customStrokes && typeof parsed.customStrokes === 'object') ? parsed.customStrokes : {}
+              };
+              saveStore();
+              currentDeckId = SYSTEM_DECKS.ALL;
+              renderDeckSelectors();
+              syncSettingsUI();
+              rebuildActiveOrder();
+              loadCurrentCharacter();
+              showToast(`JSON 복원 완료 (${store.items.length}자)`);
+            } catch (err) {
+              showToast('유효한 JSON 백업 파일이 아닙니다.');
+            }
+          } else {
+            const parsedRows = parseBulkText(text);
+            if (!parsedRows.length) {
+              showToast('CSV에서 한자 데이터를 찾지 못했습니다.');
+            } else {
+              const deckName = baseName || 'CSV 단어장';
+              let targetDeck = store.decks.find(d => d.name === deckName);
+              if (!targetDeck) {
+                targetDeck = { id: genId('deck'), name: deckName };
+                store.decks.push(targetDeck);
+              }
+              const { added, updated } = registerRowsInOrder(parsedRows, targetDeck.id, 'keep');
+              saveStore();
+              isShuffled = false;
+              currentDeckId = targetDeck.id;
+              renderDeckSelectors();
+              syncSettingsUI();
+              rebuildActiveOrder();
+              loadCurrentCharacter();
+              showToast(`"${deckName}"에 순서대로 불러오기 완료 (추가 ${added} · 덮어쓰기 ${updated})`);
+            }
+          }
+          el.inputImportFile.value = '';
+        };
+        reader.readAsText(file, 'utf-8');
+      });
+
+      el.btnClearWrong.addEventListener('click', () => {
+        openConfirmDialog({
+          title: '오답 노트 비우기',
+          message: '오답 노트에 기록된 모든 한자를 초기화할까요?',
+          okText: '비우기',
+          onConfirm: () => {
+            store.items.forEach(i => {
+              i.inWrongNote = false;
+              i.wrongCount = 0;
+            });
+            saveStore();
+            renderDeckSelectors();
+            if (currentDeckId === SYSTEM_DECKS.WRONG) {
+              rebuildActiveOrder();
+              loadCurrentCharacter();
+            }
+            showToast('오답 노트를 비웠습니다.');
+          }
+        });
+      });
+
+      el.btnResetAll.addEventListener('click', () => {
+        openConfirmDialog({
+          title: '초기 데이터로 리셋',
+          message: '모든 단어장과 학습 기록이 삭제되고 기본 샘플 5자로 초기화됩니다. 계속할까요?',
+          okText: '초기화',
+          onConfirm: () => {
+            store = cloneSample();
+            saveStore();
+            currentDeckId = SYSTEM_DECKS.ALL;
+            renderDeckSelectors();
+            syncSettingsUI();
+            rebuildActiveOrder();
+            setMode('study');
+            loadCurrentCharacter();
+            showToast('초기 샘플 데이터로 복원했습니다.');
+          }
+        });
+      });
+
+      // --- Modal Close & Dialog Listeners ---
+      document.querySelectorAll('[data-close]').forEach(btn => {
+        btn.addEventListener('click', () => closeModal(btn.getAttribute('data-close')));
+      });
+
+      document.querySelectorAll('.modal-backdrop').forEach(backdrop => {
+        backdrop.addEventListener('click', (e) => {
+          if (e.target === backdrop) backdrop.classList.remove('open');
+        });
+      });
+
+      el.btnDialogCancel.addEventListener('click', () => {
+        dialogCallback = null;
+        closeModal('modal-dialog');
+      });
+
+      el.btnDialogOk.addEventListener('click', () => {
+        const cb = dialogCallback;
+        const val = el.modalDialogInput.value;
+        dialogCallback = null;
+        closeModal('modal-dialog');
+        if (cb) cb(val);
+      });
+
+      // Keyboard navigation (when not typing in inputs)
+      document.addEventListener('keydown', (e) => {
+        const tag = (e.target && e.target.tagName) || '';
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+        const anyModalOpen = !!document.querySelector('.modal-backdrop.open');
+        if (anyModalOpen) {
+          if (e.key === 'Escape') {
+            document.querySelectorAll('.modal-backdrop.open').forEach(m => m.classList.remove('open'));
+          }
+          return;
+        }
+        if (e.key === 'ArrowLeft') goPrev();
+        else if (e.key === 'ArrowRight') goNext();
+      });
+
+      // Handle window resize cleanly
+      let resizeTimer = null;
+      window.addEventListener('resize', () => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(() => {
+          if (isFallbackMode) {
+            setupFallbackCanvasResolution();
+          } else if (getCurrentItem()) {
+            loadCurrentCharacter();
+          }
+        }, 220);
+      });
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      // --- Base Char Data Cache & Custom Stroke Order Editor ---
+      const baseCharDataCache = {};
+
+      function fetchBaseCharData(ch) {
+        if (baseCharDataCache[ch]) {
+          return Promise.resolve(baseCharDataCache[ch]);
+        }
+        if (typeof HanziWriter !== 'undefined' && typeof HanziWriter.loadCharacterData === 'function') {
+          return HanziWriter.loadCharacterData(ch).then(data => {
+            if (!data || !Array.isArray(data.strokes)) {
+              throw new Error('Invalid char data');
+            }
+            baseCharDataCache[ch] = data;
+            return data;
+          });
+        }
+        return Promise.reject(new Error('HanziWriter unavailable'));
+      }
+
+      function applyCustomStrokeOrder(ch, baseData) {
+        const custom = store.customStrokes && store.customStrokes[ch];
+        if (!custom || !Array.isArray(custom.steps) || custom.steps.length !== baseData.strokes.length) {
+          return baseData;
+        }
+        const newStrokes = [];
+        const newMedians = [];
+        for (const step of custom.steps) {
+          const s = baseData.strokes[step.idx];
+          const m = baseData.medians[step.idx];
+          if (!s || !m) return baseData;
+          newStrokes.push(s);
+          newMedians.push(step.rev ? m.slice().reverse() : m.slice());
+        }
+        return {
+          strokes: newStrokes,
+          medians: newMedians
+        };
+      }
+
+      let seState = {
+        char: '',
+        baseData: null,
+        steps: [], // [{ idx, rev }]
+        selectedPos: 0,
+        tapMode: false,
+        tappedSteps: [],
+        previewTimer: null,
+        previewPos: -1
+      };
+
+      function stopSePreview() {
+        if (seState.previewTimer) {
+          clearInterval(seState.previewTimer);
+          seState.previewTimer = null;
+        }
+        seState.previewPos = -1;
+        el.btnSePreview.classList.remove('active');
+        el.btnSePreview.textContent = '미리보기 ▷';
+      }
+
+      function getStrokeLabelPos(median) {
+        if (!median || !median.length) return { x: 512, y: 512 };
+        const mid = median[Math.floor(median.length / 2)];
+        return { x: mid[0], y: 900 - mid[1] };
+      }
+
+      function renderStrokeEditor() {
+        if (!seState.baseData) return;
+        const base = seState.baseData;
+        const activeSteps = seState.tapMode ? seState.tappedSteps : seState.steps;
+
+        // Build map: baseIdx -> orderNumber (1-based)
+        const orderMap = new Map();
+        const revMap = new Map();
+        activeSteps.forEach((st, i) => {
+          orderMap.set(st.idx, i + 1);
+          revMap.set(st.idx, !!st.rev);
+        });
+
+        let selectedBaseIdx = -1;
+        if (seState.previewPos >= 0 && seState.previewPos < seState.steps.length) {
+          selectedBaseIdx = seState.steps[seState.previewPos].idx;
+        } else if (!seState.tapMode && seState.steps[seState.selectedPos]) {
+          selectedBaseIdx = seState.steps[seState.selectedPos].idx;
+        }
+
+        // Render SVG strokes (flipped vertically from Make Me a Hanzi coords)
+        let strokesHtml = '<g transform="translate(0, 900) scale(1, -1)">';
+        base.strokes.forEach((d, baseIdx) => {
+          let fill = '#cbd5e1';
+          if (seState.previewPos >= 0) {
+            const ord = orderMap.get(baseIdx) || 999;
+            if (ord - 1 < seState.previewPos) fill = '#0284c7';
+            else if (ord - 1 === seState.previewPos) fill = '#0d9488';
+            else fill = '#e2e8f0';
+          } else if (seState.tapMode) {
+            fill = orderMap.has(baseIdx) ? '#0284c7' : '#cbd5e1';
+          } else {
+            fill = (baseIdx === selectedBaseIdx) ? '#0d9488' : '#64748b';
+          }
+          strokesHtml += `<path class="se-stroke-path" data-base-idx="${baseIdx}" d="${d}" fill="${fill}" stroke="#ffffff" stroke-width="6" />`;
+        });
+        strokesHtml += '</g>';
+
+        // Render direction line & start dot for selected stroke
+        let overlayHtml = '';
+        if (selectedBaseIdx >= 0 && base.medians[selectedBaseIdx]) {
+          let med = base.medians[selectedBaseIdx].slice();
+          if (revMap.get(selectedBaseIdx)) med.reverse();
+          const pts = med.map(p => `${p[0]},${900 - p[1]}`).join(' ');
+          const start = med[0];
+          const end = med[med.length - 1];
+          overlayHtml += `<polyline points="${pts}" fill="none" stroke="#f59e0b" stroke-width="18" stroke-linecap="round" stroke-linejoin="round" pointer-events="none" />`;
+          overlayHtml += `<circle cx="${start[0]}" cy="${900 - start[1]}" r="26" fill="#10b981" stroke="#ffffff" stroke-width="8" pointer-events="none" />`;
+          overlayHtml += `<circle cx="${end[0]}" cy="${900 - end[1]}" r="18" fill="#ef4444" stroke="#ffffff" stroke-width="6" pointer-events="none" />`;
+        }
+
+        // Render upright stroke numbers
+        activeSteps.forEach((st, i) => {
+          const pos = getStrokeLabelPos(base.medians[st.idx]);
+          const isSel = (st.idx === selectedBaseIdx);
+          overlayHtml += `
+            <g pointer-events="none">
+              <circle cx="${pos.x}" cy="${pos.y}" r="34" fill="${isSel ? '#0f766e' : '#0f172a'}" opacity="0.88" />
+              <text x="${pos.x}" y="${pos.y + 13}" text-anchor="middle" font-size="38" font-weight="800" fill="#ffffff">${i + 1}</text>
+            </g>`;
+        });
+
+        el.seSvg.innerHTML = strokesHtml + overlayHtml;
+
+        // Update Tap mode UI
+        el.btnSeTapMode.classList.toggle('active', seState.tapMode);
+        el.btnSeTapMode.textContent = seState.tapMode
+          ? `찍는 중 (${seState.tappedSteps.length}/${base.strokes.length})`
+          : '순서대로 찍기';
+        el.btnSeTapUndo.style.display = seState.tapMode ? 'inline-flex' : 'none';
+        el.btnSeTapUndo.disabled = seState.tappedSteps.length === 0;
+
+        if (seState.tapMode) {
+          el.seStatusHint.innerHTML = `<strong>${seState.tappedSteps.length + 1}번째 획</strong>을 위 한자에서 직접 터치하세요. (초록점=시작, 빨간점=끝)`;
+        } else {
+          el.seStatusHint.innerHTML = '획을 터치하거나 아래 목록에서 <strong>순서(↑↓)</strong>와 <strong>방향(⇄)</strong>을 바꿀 수 있습니다. (초록점=시작)';
+        }
+
+        // Render step list
+        el.seStepList.innerHTML = seState.steps.map((st, pos) => {
+          const isSel = (!seState.tapMode && pos === seState.selectedPos);
+          return `
+            <div class="se-step-row ${isSel ? 'selected' : ''}" data-se-pos="${pos}">
+              <span>${pos + 1}획 ${st.rev ? '<small style="color:#b45309;">(방향 반전)</small>' : ''}</span>
+              <div class="se-step-actions">
+                <button type="button" class="se-mini-btn" data-se-act="up" ${pos === 0 ? 'disabled' : ''} title="앞 순서로">↑</button>
+                <button type="button" class="se-mini-btn" data-se-act="down" ${pos === seState.steps.length - 1 ? 'disabled' : ''} title="뒷 순서로">↓</button>
+                <button type="button" class="se-mini-btn ${st.rev ? 'rev-on' : ''}" data-se-act="rev" title="긋는 방향 반전">⇄ 반전</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function openStrokeEditorModal() {
+        const item = getCurrentItem();
+        if (!item) return;
+        stopSePreview();
+
+        const ch = item.char;
+        seState.char = ch;
+        seState.tapMode = false;
+        seState.tappedSteps = [];
+        seState.selectedPos = 0;
+
+        el.modalSeTitle.textContent = `"${ch}" (${item.hunEum}) 획순 설정`;
+        el.seFreehandLabel.textContent = `"${ch}"만 자유 필기 모드 고정`;
+        el.seFreehandToggle.checked = !!(store.freehandChars && store.freehandChars[ch]);
+
+        el.seEditorArea.style.display = 'none';
+        el.seNoDataMsg.style.display = 'none';
+        el.btnSeSave.disabled = true;
+        openModal('modal-stroke-editor');
+
+        fetchBaseCharData(ch)
+          .then(baseData => {
+            if (seState.char !== ch) return;
+            seState.baseData = baseData;
+            const saved = store.customStrokes && store.customStrokes[ch];
+            if (saved && Array.isArray(saved.steps) && saved.steps.length === baseData.strokes.length) {
+              seState.steps = saved.steps.map(s => ({ idx: s.idx, rev: !!s.rev }));
+            } else {
+              seState.steps = baseData.strokes.map((_, idx) => ({ idx, rev: false }));
+            }
+            el.seEditorArea.style.display = 'flex';
+            el.btnSeSave.disabled = false;
+            renderStrokeEditor();
+          })
+          .catch(() => {
+            if (seState.char !== ch) return;
+            seState.baseData = null;
+            el.seNoDataMsg.style.display = 'block';
+          });
+      }
+
+      el.btnStrokeEditor.addEventListener('click', () => {
+        closeModal('modal-settings');
+        openStrokeEditorModal();
+      });
+
+      el.seFreehandToggle.addEventListener('change', () => {
+        const ch = seState.char;
+        if (!ch) return;
+        if (!store.freehandChars) store.freehandChars = {};
+        if (el.seFreehandToggle.checked) {
+          store.freehandChars[ch] = true;
+          showToast(`"${ch}" 한자를 자유 필기 모드로 고정했습니다.`);
+        } else {
+          delete store.freehandChars[ch];
+          showToast(`"${ch}" 한자의 자유 필기 고정을 해제했습니다.`);
+        }
+        saveStore();
+        loadCurrentCharacter();
+      });
+
+      el.seSvg.addEventListener('click', (e) => {
+        const pathEl = e.target.closest('.se-stroke-path');
+        if (!pathEl || !seState.baseData) return;
+        stopSePreview();
+        const baseIdx = Number(pathEl.getAttribute('data-base-idx'));
+
+        if (seState.tapMode) {
+          if (seState.tappedSteps.some(s => s.idx === baseIdx)) return;
+          const prevStep = seState.steps.find(s => s.idx === baseIdx);
+          seState.tappedSteps.push({ idx: baseIdx, rev: prevStep ? prevStep.rev : false });
+          if (seState.tappedSteps.length === seState.baseData.strokes.length) {
+            seState.steps = seState.tappedSteps.slice();
+            seState.tapMode = false;
+            seState.tappedSteps = [];
+            seState.selectedPos = 0;
+            showToast('모든 획 순서 지정 완료! 저장 버튼을 눌러 적용하세요.');
+          }
+          renderStrokeEditor();
+        } else {
+          const pos = seState.steps.findIndex(s => s.idx === baseIdx);
+          if (pos !== -1) {
+            seState.selectedPos = pos;
+            renderStrokeEditor();
+            const rowEl = el.seStepList.querySelector(`[data-se-pos="${pos}"]`);
+            if (rowEl) rowEl.scrollIntoView({ block: 'nearest' });
+          }
+        }
+      });
+
+      el.seStepList.addEventListener('click', (e) => {
+        const row = e.target.closest('.se-step-row');
+        if (!row) return;
+        stopSePreview();
+        const pos = Number(row.getAttribute('data-se-pos'));
+        const actBtn = e.target.closest('[data-se-act]');
+        if (!actBtn) {
+          seState.selectedPos = pos;
+          renderStrokeEditor();
+          return;
+        }
+        const act = actBtn.getAttribute('data-se-act');
+        if (act === 'up' && pos > 0) {
+          [seState.steps[pos - 1], seState.steps[pos]] = [seState.steps[pos], seState.steps[pos - 1]];
+          seState.selectedPos = pos - 1;
+        } else if (act === 'down' && pos < seState.steps.length - 1) {
+          [seState.steps[pos + 1], seState.steps[pos]] = [seState.steps[pos], seState.steps[pos + 1]];
+          seState.selectedPos = pos + 1;
+        } else if (act === 'rev') {
+          seState.steps[pos].rev = !seState.steps[pos].rev;
+          seState.selectedPos = pos;
+        }
+        renderStrokeEditor();
+      });
+
+      el.btnSeTapMode.addEventListener('click', () => {
+        if (!seState.baseData) return;
+        stopSePreview();
+        seState.tapMode = !seState.tapMode;
+        seState.tappedSteps = [];
+        renderStrokeEditor();
+      });
+
+      el.btnSeTapUndo.addEventListener('click', () => {
+        if (!seState.tapMode || !seState.tappedSteps.length) return;
+        seState.tappedSteps.pop();
+        renderStrokeEditor();
+      });
+
+      el.btnSePreview.addEventListener('click', () => {
+        if (!seState.baseData) return;
+        if (seState.previewTimer) {
+          stopSePreview();
+          renderStrokeEditor();
+          return;
+        }
+        seState.tapMode = false;
+        seState.previewPos = 0;
+        el.btnSePreview.classList.add('active');
+        el.btnSePreview.textContent = '중지 ■';
+        renderStrokeEditor();
+        seState.previewTimer = setInterval(() => {
+          seState.previewPos++;
+          if (seState.previewPos >= seState.steps.length) {
+            stopSePreview();
+          }
+          renderStrokeEditor();
+        }, 420);
+      });
+
+      el.btnSeReset.addEventListener('click', () => {
+        if (!seState.baseData) return;
+        stopSePreview();
+        seState.tapMode = false;
+        seState.tappedSteps = [];
+        seState.steps = seState.baseData.strokes.map((_, idx) => ({ idx, rev: false }));
+        seState.selectedPos = 0;
+        if (store.customStrokes && store.customStrokes[seState.char]) {
+          delete store.customStrokes[seState.char];
+          saveStore();
+          loadCurrentCharacter();
+        }
+        renderStrokeEditor();
+        showToast('원래 기본 획순으로 복원했습니다.');
+      });
+
+      el.btnSeSave.addEventListener('click', () => {
+        if (!seState.baseData || !seState.char) return;
+        stopSePreview();
+        if (seState.tapMode && seState.tappedSteps.length > 0 && seState.tappedSteps.length < seState.baseData.strokes.length) {
+          showToast(`아직 모든 획(${seState.baseData.strokes.length}획)을 다 찍지 않았습니다.`);
+          return;
+        }
+        if (!store.customStrokes) store.customStrokes = {};
+        store.customStrokes[seState.char] = {
+          steps: seState.steps.map(s => ({ idx: s.idx, rev: !!s.rev }))
+        };
+        if (store.freehandChars && store.freehandChars[seState.char]) {
+          delete store.freehandChars[seState.char];
+          el.seFreehandToggle.checked = false;
+        }
+        saveStore();
+        closeModal('modal-stroke-editor');
+        loadCurrentCharacter();
+        showToast(`"${seState.char}" 획순을 저장했습니다.`);
+      });
+
+      // --- Initial Boot ---
+      applyCanvasLayoutSettings(false);
+      syncPenOnlyUI();
+      renderDeckSelectors();
+      rebuildActiveOrder();
+      loadCurrentCharacter();
+    })();
+  </script>
+</body>
+</html>
